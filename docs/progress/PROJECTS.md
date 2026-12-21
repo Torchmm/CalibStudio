@@ -1,4 +1,4 @@
-# CalibStudio 2.0 工程操作（P01–P06）
+# CalibStudio 2.0 工程操作（P01–P06、M01）
 
 此构建面向已有单目工程，原生求解仍支持针孔、鱼眼、DS、EUCM 四种模型。应用内的「工程」菜单可查看依赖版本、复制迁移、检查来源和归档。原有「打开」支持 V1 单目文件和迁移生成的 V2 project.json。「保存」继续写入新的 V1 单目快照。完整多传感器工作台尚在开发。
 
@@ -110,3 +110,26 @@ Windows 构建另外需要 vcpkg 的 sqlite3，Ubuntu 需要 libsqlite3-dev。�
 ```
 
 layout.json 记录标称图案范围（含白边）。board.png 是无编号底图，numbered.png 是编号示意图。输入照片时还会生成 overlay.png 和 observation.json，其中含每点原始像素、板坐标（米）、图像与模板指纹、占图比例、平面单应残差以及未通过原因。命令执行成功只表示已生成检查报告，请核对 detected、reason 与 usable_for_rig。无编号图案的点序缺少独立方向证据，不能直接进入外参。编码板也必须核对方向、几何一致性与实测尺寸。单应残差仅作筛查，强畸变镜头可能需要模型相关的后续复核。
+
+## 多目外参 → 同步组与板姿态
+
+先打开采集清单并预检。随包的 rig.example.json 只用于演示触发记录的配对检查，结果应为一组、B2 缺少同组帧。它不含照片或内参，不能求姿态。生成完整实拍清单的方法见下方。检测时输入尚不存在的目录名。再次打开采集清单时可勾选复用上次观测。选择“打开已有结果”并定位到 rig.json 可直接复查，切换组和两路相机，在原图上滚轮缩放、双击复位。橙色行表示缺少视图或未选出姿态。
+
+在源码根目录运行以下命令。第一次下载需要联网，输出目录每次换新。
+
+```powershell
+$cli = "build/win-release/bin/calib_cli.exe"
+python scripts/fetch_photos.py
+python scripts/accept_rig.py --cli $cli --out runs/rig-review
+& $cli rig-groups --config runs/rig-review/input.json --dry-run
+& $cli rig-groups --config runs/rig-review/input.json --output runs/new-pass --reuse runs/rig-review/prepared
+```
+
+### 清单字段
+
+- schema_version 为 2。sensors 列出至少两路不同的相机 ID。每个 frames 项提供字符串 sensor_id、frame_id、session、segment 和 split。单路 frame_id 唯一，同组必须同会话、同段、同 split。支持 fit、select、holdout 与 inspection。跨段不能拼组，不能由排序或文件名推断时间。
+- association 选择一种证据。trigger 要求逐帧 trigger_id 字符串，stationary 要求 pose_id 字符串及 stationary 为 true。相同键下同路多帧将列为冲突。三路及以上允许按明确的键组成缺席部分相机的组。
+- time 要求顶层 clock_ref、实测像素速度上界 max_motion_px_s 和像移预算 allowed_shift_px。逐帧 reference_ns 是映射到该参考时钟的十进制整数字符串，time_source 必须为 corrected。窗口取 floor(1e9 × 允许像移 / 速度上界) 纳秒。时间模式要求所有列出的相机到齐，按严格单调顺序先最大化组数，再最小化各组跨度之和。全局并列保留候选，不自动选帧。单个时间连通区超过 4096 个有效组合会停止，请核实速度、缩小预算或按真实采集段拆分。
+- dataset_pair 只供检查有公开配对依据的图集，提供 pair_source 和逐帧 pair_id。不能证明曝光同步，不可用于拟合。
+- 预检只检查配对元数据。求姿态还需顶层 target（P06 模板）、profiles 和逐帧 path，可用 sha256 锁定每张原图。profiles 以相机 ID 为键，每项给出单目 result.json 的 path、对应 run_id 作为 profile_id，以及文件字节的 sha256。输入路径相对清单，结果中的观测路径相对 rig.json。禁止同一照片重复进入清单。
+- 输出 rig.json 保存清单、内参快照、组、未配原因、原始像素、米制板点、候选矩阵与误差。复用时检查结果校验和、图片、模板、内参、相机与算法版本，跨组投票重新计算。未知时间用 null 表示。普通棋盘只给局部网格姿态。已选姿态数包含局部解，可拟合组还需要可靠配对及至少两路方向与实测尺寸均确认的 fit 观测。本阶段不导出相机间外参。

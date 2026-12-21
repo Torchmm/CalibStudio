@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "sensors": ["cam0", "cam1"],
+  "association": "trigger",
+  "frames": [
+    {"sensor_id":"cam0", "frame_id":"A1", "session":"example", "segment":"s1", "split":"inspection", "trigger_id":"100"},
+    {"sensor_id":"cam1", "frame_id":"B1", "session":"example", "segment":"s1", "split":"inspection", "trigger_id":"100"},
+    {"sensor_id":"cam1", "frame_id":"B2", "session":"example", "segment":"s1", "split":"inspection", "trigger_id":"101"}
+  ]
+}

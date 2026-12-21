@@ -1,6 +1,7 @@
 #include "gui/MainWindow.hpp"
 #include "gui/ImportWizard.hpp"
 #include <QtTest>
+#include "gui/RigInspector.hpp"
 #include "gui/TransformDialog.hpp"
 #include "gui/TargetEditor.hpp"
 using namespace studio;
@@ -19,6 +20,30 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void rigGroups() {
+        MainWindow w;
+        auto nav = w.findChild<QPushButton *>("nav1");
+        nav->click();
+        QVERIFY(!w.findChild<QPushButton *>("rigGroups")->isHidden());
+        RigInspector dlg(&w);
+        dlg.show();
+        QTest::qWait(50);
+        auto dir = qEnvironmentVariable("M01_RUN");
+        QVERIFY(!dir.isEmpty());
+        dlg.openRun(dir);
+        auto list = dlg.findChild<QTableWidget *>("rigTable");
+        QCOMPARE(list->rowCount(), 34);
+        auto right = dlg.findChild<QPlainTextEdit *>("pose1");
+        QVERIFY(right->toPlainText().contains("RMS"));
+        capture(dlg, "rig");
+        list->setCurrentCell(10, 0);
+        QVERIFY(right->toPlainText().contains("incomplete_pattern") ||
+                right->toPlainText().contains("不完整"));
+        list->setCurrentCell(23, 0);
+        QVERIFY(right->toPlainText().contains("候选"));
+        dlg.findChild<QComboBox *>("camera1")->setCurrentIndex(0);
+        QVERIFY(right->toPlainText().contains("left023"));
     }
     void targets() {
         MainWindow w;

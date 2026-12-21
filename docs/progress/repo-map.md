@@ -13,9 +13,10 @@
 |gui|src/gui/main.cpp、MonoWorkspace.cpp，工程菜单提供版本查询、复制迁移、来源检查、归档、预检和重跑|T10_Workspace 和 P01_desktop|
 |core / time|src/core/FrameGraph.cpp 管理刚体关系，src/time/ClockMap.cpp 处理整数时钟，src/app/TransformService.cpp 供两个入口调用|工程 → 坐标与时钟换算，calib_cli transform，P05_Math、P05_cli 和 P05_ui|
 |target / gui|src/target/TargetRegistry.cpp 处理模板和输出，AprilGrid.cpp 负责观测，src/gui/TargetEditor.cpp 提供编辑、打印和检测|工程 → 靶标编辑、检测与打印，calib_cli target，P06_Target、P06_cli、P06_ui|
-|数据与交接|data/sample 13 张、data/wide 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
+|rig / app / gui|src/rig/GroupBuilder.cpp 和 TargetPose.cpp，src/app/RigPreparation.cpp，src/gui/RigInspector.cpp|calib_cli rig-groups，多目外参 → 同步组与板姿态，M01_Pose、M01_cli、M01_real、M01_ui|
+|数据与交接|data/sample 13 张、data/wide 和 data/wide-right 各 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
 |原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
 
 ## 缺口
 
-目前照片均为单路。尚缺同步双目及四目实拍、实体基线测量、带时间定义的 IMU、点云、外部桥和目标设备验证。Ubuntu、Windows 调试配置及离线安装需单独验收。V2 其余工作以 tasks.csv 和 acceptance.csv 为准。
+OpenCV 提供左右配对图，但没有已核验的触发或曝光时间。尚缺可验证同步的双目及四目实拍、实体基线测量、带时间定义的 IMU、点云、外部桥和目标设备验证。Ubuntu、Windows 调试配置及离线安装需单独验收。V2 其余工作以 tasks.csv 和 acceptance.csv 为准。

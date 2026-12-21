@@ -51,3 +51,10 @@
 - ctest --preset win-release -L '^P06$' --no-tests=error --output-on-failure --output-log build/v2-p06-final.log 为 3/3，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-p06-full.log 为 27 通过、0 失败、0 跳过。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-P06-win64。python scripts/accept_mono.py --cli dist/CalibStudio-2.0-P06-win64/calib_cli.exe --out runs/v2-p06-packaged。VCPKG_ROOT 预设到本机 vcpkg，复跑另取新输出目录。发行包及数据边界见 P06-REAL.md。
 - 下一条命令 ctest --preset win-release -L '^P06$' --no-tests=error --output-on-failure。继续 M01。现有单目图像没有真实同步标识，不允许按文件名拼成立体对。实拍和硬件缺口见 tasks.csv 与 acceptance.csv。
+
+## M01 同步组与板姿态
+
+- 基线 P06 复测 3/3，见 build/v2-resume-p06.log。先做三种采集配对规则、四模型板姿态数学测试与 CLI，随后接 Qt 复查。原版不识别 rig-groups，新增测试另复现时间跨段的错误诊断，修复后通过。
+- cmake --preset win-release 后运行 cmake --build --preset win-release --parallel 1 -- /nr:false。ctest --preset win-release -L '^M01$' --no-tests=error --output-on-failure --output-log build/v2-m01-final.log 通过 4/4。补充重复原图和损坏缓存拒绝测试后，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m01-full.log 为 31 通过、0 失败、0 跳过。
+- 设置 VCPKG_ROOT 后运行 ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M01-win64。包内 calib_cli.exe 分别用 scripts/accept_rig.py 和 scripts/accept_mono.py 的 --cli 指定，--out 目录为 runs/v2-m01-packaged 和 runs/v2-m01-mono。复跑用新目录。实拍与限制见 M01-REAL.md。ZIP 解压后限制 PATH，检查启动、依赖、PDF、时钟、实拍检测、组预检均通过。
+- 下一条命令 ctest --preset win-release -L '^M01$' --no-tests=error --output-on-failure。接 M02 双目最小闭环。锁定不同内参，求相对位姿初值并联合细化外参与每组板姿态。实拍验收需可核验的配对依据、测量尺寸和基线、能确定物理朝向的板、多姿态拟合与独立留出。公开图集的 inspection 不得转为 fit。

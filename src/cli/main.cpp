@@ -7,6 +7,8 @@
 #include "streams/ImageSource.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
+#include "rig/GroupBuilder.hpp"
+#include "app/RigPreparation.hpp"
 #include <csignal>
 using namespace mono;
 static Job job;
@@ -39,6 +41,7 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli rig-groups --config RIG.json (--dry-run | --output NEW_DIR [--reuse OLD_DIR])\n"
                "calib_cli target --config TARGET.json --output NEW_DIR [--image PHOTO]\n"
                "calib_cli transform --config TRANSFORM.json\n"
                "calib_cli recover --project PROJECT.json\n"
@@ -53,6 +56,22 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "rig-groups") {
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            if (args.size() == 5 && args[2] == "--config" && args[4] == "--dry-run")
+                std::cout << studio::buildGroups(J::parse(bytes(fs::u8path(args[3]))), job).dump()
+                          << std::endl;
+            else if ((args.size() == 6 || (args.size() == 8 && args[6] == "--reuse")) &&
+                     args[2] == "--config" && args[4] == "--output")
+                std::cout << studio::prepareRig(fs::u8path(args[3]), fs::u8path(args[5]),
+                                                args.size() == 8 ? fs::u8path(args[7]) : fs::path{}, job)
+                                 .dump()
+                          << std::endl;
+            else
+                throw std::invalid_argument(
+                    "rig-groups --config RIG.json (--dry-run | --output NEW_DIR [--reuse OLD_DIR])");
+            return 0;
+        }
         if (args[1] == "target") {
             if ((args.size() != 6 && args.size() != 8) || args[2] != "--config" || args[4] != "--output" ||
                 (args.size() == 8 && args[6] != "--image"))

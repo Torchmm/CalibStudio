@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "RigInspector.hpp"
 #include "ImportWizard.hpp"
 #include "TransformDialog.hpp"
 #include "TargetEditor.hpp"
@@ -159,6 +160,8 @@ MainWindow::MainWindow() {
     content->addLayout(tools);
     tools->addWidget(new QLabel("原始图像    ·    滚轮缩放  /  双击复位"));
     tools->addStretch();
+    rigBtn = button(tools, "同步组与板姿态…", "rigGroups");
+    connect(rigBtn, &QPushButton::clicked, this, [this] { RigInspector(this).exec(); });
     canvas = new Canvas;
     connect(button(tools, "适应"), &QPushButton::clicked, canvas, &Canvas::fit);
     for (int d : {-1, 1})
@@ -215,12 +218,14 @@ void MainWindow::selectPage(int id) {
     navigation->button(id)->setChecked(true);
     pages->setCurrentIndex(id ? 1 : 0);
     lvi->setVisible(id == 3);
+    rigBtn->setVisible(id == 1);
     refresh();
     if (!id)
         mono->canvas->fit();
 }
 void MainWindow::refresh() {
     bool free = !mono->busy;
+    rigBtn->setEnabled(free);
     for (auto b : {create, load, mono->openBtn, mono->saveBtn, mono->projectMenu})
         b->setEnabled(free);
     dropZone->setVisible(mono->request.frames.empty());
