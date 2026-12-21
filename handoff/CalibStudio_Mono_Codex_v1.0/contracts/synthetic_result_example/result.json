@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "run_id": "example-eucm",
+  "source": "synthetic_test",
+  "input_fingerprint": "example-not-a-device-run",
+  "model": "eucm",
+  "init_mode": "auto",
+  "image_size": [
+    1280,
+    800
+  ],
+  "board": {
+    "type": "checkerboard",
+    "inner_cols": 9,
+    "inner_rows": 6,
+    "square_mm": 30.0
+  },
+  "parameters": {
+    "fx": 389,
+    "fy": 391.2,
+    "cx": 639.1,
+    "cy": 397.9,
+    "alpha": 0.59,
+    "beta": 1.11
+  },
+  "solver_usable": true,
+  "converged": true,
+  "status": "review",
+  "split": {
+    "fit": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21"
+    ],
+    "select": [
+      "22",
+      "23",
+      "24",
+      "25",
+      "26"
+    ],
+    "holdout": [
+      "27",
+      "28",
+      "29",
+      "30",
+      "31"
+    ]
+  },
+  "fit": {
+    "points": 1188,
+    "rms_px": 0.0
+  },
+  "holdout": null,
+  "quality": {
+    "policy_id": null,
+    "all_required_passed": false
+  },
+  "example_only": true
+}

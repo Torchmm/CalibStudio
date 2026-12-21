@@ -1,0 +1,190 @@
+{
+  "data/sample/left01.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left01.jpg",
+    "6ade32006e4af484d433fbde43948fa550ed7768"
+  ],
+  "data/sample/left02.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left02.jpg",
+    "457820e90aa2ff189ffb62fd7fdcc81d66c7885e"
+  ],
+  "data/sample/left03.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left03.jpg",
+    "7f3990f4efb8821eda383b47854d5678ea9c037e"
+  ],
+  "data/sample/left04.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left04.jpg",
+    "3144a18f5fca6aa6ac98c66ff1a0dd5e99908495"
+  ],
+  "data/sample/left05.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left05.jpg",
+    "7b5713180ac84e107aa5760bd406232b7663224a"
+  ],
+  "data/sample/left06.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left06.jpg",
+    "1c6a217cfd37aa6c921e86bc57b9f51446bbafc1"
+  ],
+  "data/sample/left07.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left07.jpg",
+    "46acbb9eb6479377dafd15bc80a788f359679d33"
+  ],
+  "data/sample/left08.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left08.jpg",
+    "0fe76460367be24df0c2d4c76db72642343263f1"
+  ],
+  "data/sample/left09.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left09.jpg",
+    "5d17e957233e0d05a30385578728e90d2718ce0b"
+  ],
+  "data/sample/left11.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left11.jpg",
+    "7ca2a147679037f34a0d8fa8110eb011b465b275"
+  ],
+  "data/sample/left12.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left12.jpg",
+    "897955d77016654db3635a9ca5c2d6a9492042f2"
+  ],
+  "data/sample/left13.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left13.jpg",
+    "e2f060f2f5255f10261c6abfa405dcc325450585"
+  ],
+  "data/sample/left14.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv/5.x/samples/data/left14.jpg",
+    "1dec7c6828e97553e4a697fb1a7f5bdce943057d"
+  ],
+  "data/wide/stereo_pair_000.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_000.jpg",
+    "1a8cbe6d9d146d13c145fde5ba813ae4555c863b"
+  ],
+  "data/wide/stereo_pair_001.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_001.jpg",
+    "2de6829d5f19e6005bdae8acdae14ec38fc771cd"
+  ],
+  "data/wide/stereo_pair_002.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_002.jpg",
+    "614606154fce7715d45adf160cb8d189b17684e7"
+  ],
+  "data/wide/stereo_pair_003.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_003.jpg",
+    "dc74c5e24ef97eafb24d898f8ebffb8bffca26fb"
+  ],
+  "data/wide/stereo_pair_004.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_004.jpg",
+    "ee40772932acc4a4509f811ecf10879a6514f17b"
+  ],
+  "data/wide/stereo_pair_005.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_005.jpg",
+    "7e2eb255c8132973aa67b04fe197ca398fa00e2a"
+  ],
+  "data/wide/stereo_pair_006.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_006.jpg",
+    "56f9b6cc7b8f4048ae73d4b561566524b60ba548"
+  ],
+  "data/wide/stereo_pair_007.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_007.jpg",
+    "977f62452fbe026a58f37b6a27acb7df94379023"
+  ],
+  "data/wide/stereo_pair_008.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_008.jpg",
+    "c6fa095c675776489547f71d5173ef0a8483945d"
+  ],
+  "data/wide/stereo_pair_009.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_009.jpg",
+    "5349b1e5b60e4e10555a5ed6d912bf7d40d85229"
+  ],
+  "data/wide/stereo_pair_010.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_010.jpg",
+    "a95f845658f5af20c9bfbb0894077026ff3db198"
+  ],
+  "data/wide/stereo_pair_011.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_011.jpg",
+    "1ad80d3ffa5d71f7c255cd68ef422809746522d8"
+  ],
+  "data/wide/stereo_pair_012.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_012.jpg",
+    "51602c2791816c7d8738093f18053e8dd047f2ea"
+  ],
+  "data/wide/stereo_pair_013.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_013.jpg",
+    "d376b80ef2de2e449c3958dfc4a4fcca5888d7f6"
+  ],
+  "data/wide/stereo_pair_014.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_014.jpg",
+    "b2731f44204256e148903235935a43ec3b1285a5"
+  ],
+  "data/wide/stereo_pair_015.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_015.jpg",
+    "ceeeb63ba0cc575de6c52f66a6d3539e13316e9b"
+  ],
+  "data/wide/stereo_pair_016.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_016.jpg",
+    "793f77348c90814a7c3c0dde8338eb1d5e2448d1"
+  ],
+  "data/wide/stereo_pair_017.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_017.jpg",
+    "14604b9654ac81296e0afb698cf33ccb13f172dc"
+  ],
+  "data/wide/stereo_pair_018.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_018.jpg",
+    "06d547775985595e3cb245b341e74ce2e2b3db00"
+  ],
+  "data/wide/stereo_pair_019.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_019.jpg",
+    "5e1184705cd3b534959f48a6c3fae7b920c0b799"
+  ],
+  "data/wide/stereo_pair_020.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_020.jpg",
+    "cc4327837fa2e7e52c0c05a90f19614706e2f5a7"
+  ],
+  "data/wide/stereo_pair_021.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_021.jpg",
+    "7d28205246c7d5749f73cbb4fe03967e9dcdb6f0"
+  ],
+  "data/wide/stereo_pair_022.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_022.jpg",
+    "5c804371f5c285666917182df614c8c7d31db4be"
+  ],
+  "data/wide/stereo_pair_023.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_023.jpg",
+    "814ea954179ac62a3509f89b0d85553a8ad3b39d"
+  ],
+  "data/wide/stereo_pair_024.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_024.jpg",
+    "2c4337798650e72db3455e58f411108d28036627"
+  ],
+  "data/wide/stereo_pair_025.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_025.jpg",
+    "37bdab86cd59dd194c2aa855989ce64eeab8fda4"
+  ],
+  "data/wide/stereo_pair_026.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_026.jpg",
+    "872c2865e4180a8d06155053c395075055ba4bfc"
+  ],
+  "data/wide/stereo_pair_027.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_027.jpg",
+    "ed01ff0670c7e9c958fe1c562f361a14ae9d5f9e"
+  ],
+  "data/wide/stereo_pair_028.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_028.jpg",
+    "6b008d5b47e498d77546e0ab83753f439633ace4"
+  ],
+  "data/wide/stereo_pair_029.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_029.jpg",
+    "5592855fff00587babc8748e321c195d21e36927"
+  ],
+  "data/wide/stereo_pair_030.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_030.jpg",
+    "98cf80afef34b81ad63e17418be3ef4ec57d06e9"
+  ],
+  "data/wide/stereo_pair_031.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_031.jpg",
+    "5bc3adda5305b1c1adb8092baba39a171197d9c0"
+  ],
+  "data/wide/stereo_pair_032.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_032.jpg",
+    "dc3b20c3cdea94fc61233f399131c258b05342e3"
+  ],
+  "data/wide/stereo_pair_033.jpg": [
+    "https://raw.githubusercontent.com/opencv/opencv_extra/5.x/testdata/cv/cameracalibration/fisheye/calib-3_stereo_from_JY/left/stereo_pair_033.jpg",
+    "a950dfe4b649f6047e3f19147aa571ff0caaac22"
+  ]
+}

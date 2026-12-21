@@ -1,0 +1,5 @@
+relative_path,group_id,split,enabled
+images/pose_01_01.png,g001,fit,1
+images/pose_01_02.png,g001,fit,1
+images/pose_02.png,g002,select,1
+images/pose_03.png,g003,holdout,1

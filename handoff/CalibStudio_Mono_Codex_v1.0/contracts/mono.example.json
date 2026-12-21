@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "board": {"type": "checkerboard", "inner_cols": 9, "inner_rows": 6, "square_mm": 30.0},
+  "models": ["pinhole_radtan", "opencv_fisheye", "double_sphere", "eucm"],
+  "detector": {"method": "sb_with_classic_fallback", "full_resolution": true},
+  "initialization": {"mode": "auto", "allow_manual_seed": false, "seed": 723},
+  "fit": {"fix_skew": true, "estimate_k3_radtan": true, "loss": "huber", "loss_scale_px": 1.5, "max_iterations": 100, "auto_remove_outliers": false},
+  "split": {"mode": "grouped", "fit": 0.70, "select": 0.15, "holdout": 0.15},
+  "inspection": {"grid_cols": 10, "grid_rows": 6, "edge_radius_fraction": 0.8, "flag_frame_rms_px": 0.5, "residual_display_gain": 13},
+  "verification": {"max_holdout_rms_px": null, "max_edge_p95_px": null, "min_coverage": null},
+  "rectification": {"view": "perspective", "hfov_deg": 90},
+  "exports": ["json", "yaml", "csv"]
+}
