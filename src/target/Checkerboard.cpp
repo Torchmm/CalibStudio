@@ -81,6 +81,10 @@ static void board(Frame &f, cv::Mat g, BoardSpec b, fs::path path, bool cache) {
     if (cache && fs::exists(path))
         try {
             auto j = J::parse(bytes(path));
+            auto checksum = j.at("checksum");
+            j.erase("checksum");
+            if (checksum != digest(path.stem().u8string() + j.dump()))
+                throw std::invalid_argument("damaged detection cache");
             f.method = j.at("method");
             for (auto &p : j.at("uv"))
                 f.uv.emplace_back(p.at(0).get<double>(), p.at(1).get<double>());
@@ -116,6 +120,7 @@ static void board(Frame &f, cv::Mat g, BoardSpec b, fs::path path, bool cache) {
             j["method"] = f.method;
             for (auto p : f.uv)
                 j["uv"].push_back({p.x, p.y});
+            j["checksum"] = digest(path.stem().u8string() + j.dump());
             std::error_code ec;
             fs::create_directories(path.parent_path(), ec);
             std::ofstream(path) << j;

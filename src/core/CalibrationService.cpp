@@ -49,11 +49,9 @@ void validateFinal(RunSet &set, const Request &r, string id, Job &job) {
     if (run.doc["holdout"]["points"] > 0)
         run.doc["status"] = "review";
 }
-RunSet calibrate(const Request &r, vector<string> ids, string final, Job &job, string source) {
-    RunSet set;
-    set.fingerprint = key(r);
-    auto now = std::chrono::system_clock::now().time_since_epoch().count();
-    set.id = std::to_string(now) + "-" + set.fingerprint.substr(0, 10);
+static J validateSplit(const Request &r, const vector<string> &ids, int &orientation) {
+    if (ids.empty() || std::set<string>(ids.begin(), ids.end()).size() != ids.size())
+        throw std::invalid_argument("empty or repeated camera model");
     J split = {{"fit", J::array()}, {"select", J::array()}, {"holdout", J::array()}};
     if (r.w <= 0 || r.h <= 0 || !(r.board.step > 0 && std::isfinite(r.board.step)))
         throw std::invalid_argument("invalid geometry");
@@ -62,7 +60,7 @@ RunSet calibrate(const Request &r, vector<string> ids, string final, Job &job, s
             throw std::invalid_argument("unknown model");
     std::map<string, string> groups;
     std::set<string> frames, hashes;
-    int orientation = 0;
+    orientation = 0;
     for (auto &f : r.frames)
         if (f.active()) {
             if (f.id.empty() || !frames.insert(f.id).second ||
@@ -78,6 +76,19 @@ RunSet calibrate(const Request &r, vector<string> ids, string final, Job &job, s
         }
     checkGrouping(r);
     training(r);
+    return split;
+}
+J checkedSplit(const Request &r, const vector<string> &ids) {
+    int orientation;
+    return validateSplit(r, ids, orientation);
+}
+RunSet calibrate(const Request &r, vector<string> ids, string final, Job &job, string source) {
+    RunSet set;
+    set.fingerprint = key(r);
+    auto now = std::chrono::system_clock::now().time_since_epoch().count();
+    set.id = std::to_string(now) + "-" + set.fingerprint.substr(0, 10);
+    int orientation;
+    auto split = validateSplit(r, ids, orientation);
     for (auto &id : ids) {
         auto &run = set.runs[id];
         auto &doc = run.doc;

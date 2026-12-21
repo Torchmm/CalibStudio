@@ -1,0 +1,19 @@
+# CalibStudio V2 工程定位
+
+开发基线为 calibstudio-mono 的 1df37b5。Windows x64 构建使用 VS 2022、CMake 预设和 vcpkg。主入口保留 build/win-release/bin 下的 calib_cli 和 CalibStudio。工具链见 docs/mono/BUILD.md 和本目录中的版本记录。
+
+|任务书路径|当前实现和入口|检查方法|
+|---|---|---|
+|core / models / target / solve / eval / imaging|src 同名子目录，src/core/CalibrationService.cpp 编排单目服务|tests/unit、tests/integration 中的 T01 至 T09|
+|app / cli|src/app/Capabilities.cpp 和 src/cli/main.cpp|calib_cli doctor --json，tests/cli/P01.py|
+|app / jobs|src/app/CalibrationService.cpp 统一预检与求解，src/jobs/RunQueue.cpp 负责队列、进度、取消、重试|tests/jobs/P03_Queue.cpp、T10_Workspace|
+|运行目录|src/storage/RunStore.cpp 生成清单并恢复，DependencyGraph.cpp 事务登记|tests/cli/P02Runs.py、calib_cli recover --project lab/project.json|
+|storage / io|src/io/ProjectStore.cpp 读写原始单目快照，src/storage/ProjectStore.cpp 负责迁移，src/io/ResultIO.cpp 导出|calib_cli migrate --project old.json --output new-dir，T09_Roundtrip|
+|gui / streams|src/gui/MainWindow.cpp、ImportWizard.cpp、VideoSource.cpp、src/streams/ImageSource.cpp 负责四导航、导入、提帧和索引|P04_cli、P04_ui，操作见 PROJECTS.md|
+|gui|src/gui/main.cpp、MonoWorkspace.cpp，工程菜单提供版本查询、复制迁移、来源检查、归档、预检和重跑|T10_Workspace 和 P01_desktop|
+|数据与交接|data/sample 13 张、data/wide 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
+|原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
+
+## 缺口
+
+目前照片均为单路。尚缺同步双目及四目实拍、实体基线测量、带时间定义的 IMU、点云、外部桥和目标设备验证。Ubuntu、Windows 调试配置及离线安装需单独验收。V2 其余工作以 tasks.csv 和 acceptance.csv 为准。

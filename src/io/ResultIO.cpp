@@ -185,7 +185,7 @@ static void details(const Run &a, const Request &r, fs::path dir, J d) {
     writeFile(dir / "report.html", html.str());
 }
 void publish(const RunSet &set, const Request &r, fs::path out, Job &job, bool images, double fov, double yaw,
-             double pitch) {
+             double pitch, bool saveProject) {
     job.check();
     if (key(r) != set.fingerprint)
         throw std::runtime_error("stale result");
@@ -253,6 +253,8 @@ void publish(const RunSet &set, const Request &r, fs::path out, Job &job, bool i
                                 images ? fov : r.options.value("hfov_deg", 90.), yaw, pitch);
                     }
         }
+        if (saveProject)
+            writeFile(tmp / "project.json", projectData(r, set, fs::absolute(out)).dump());
         writeFile(tmp / "run.json", index.dump(2));
         writeFile(tmp / "run.log", index.dump(2));
         J config = {{"board", boardJson(r.board)}, {"options", r.options}, {"models", index["status"]}};

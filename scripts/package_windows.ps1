@@ -13,10 +13,11 @@ $crt=Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory | S
 if(!$crt){throw "VC143 CRT missing"}
 Copy-Item "$($crt.FullName)/*.dll" $Out
 Copy-Item docs/mono/*.md $Out
+Copy-Item docs/progress/PROJECTS.md,docs/progress/win-release.lock.json $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){
  $licenses=Get-Item "$Out/licenses"
- Get-ChildItem "$env:VCPKG_ROOT/installed/x64-windows/share/*/copyright" | Where-Object {$_.Directory.Name -match 'ceres|opencv|eigen|abseil|blas|lapack|ssl|glog|gflags|webp|tiff|jpeg|zlib|png|lzma|sharpyuv'} | ForEach-Object {Copy-Item $_.FullName "$licenses/$($_.Directory.Name).txt"}
+ Get-ChildItem "$env:VCPKG_ROOT/installed/x64-windows/share/*/copyright" | Where-Object {$_.Directory.Name -match 'ceres|opencv|eigen|abseil|blas|lapack|ssl|glog|gflags|webp|tiff|jpeg|zlib|png|lzma|sharpyuv|sqlite3'} | ForEach-Object {Copy-Item $_.FullName "$licenses/$($_.Directory.Name).txt"}
 }
 & "$Out/calib_cli.exe" --help
 if($LASTEXITCODE){throw "CLI failed"}

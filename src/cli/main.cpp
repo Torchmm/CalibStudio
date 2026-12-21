@@ -1,33 +1,138 @@
 #include "core/CalibrationService.hpp"
+#include "app/Capabilities.hpp"
+#include "app/CalibrationService.hpp"
+#include "storage/ProjectStore.hpp"
+#include "storage/DependencyGraph.hpp"
+#include "storage/RunStore.hpp"
+#include "streams/ImageSource.hpp"
 #include <csignal>
 using namespace mono;
 static Job job;
+static RunSet queuedSolve(const Request &input, const vector<string> &ids, const string &final,
+                          bool jsonEvents) {
+    studio::RunQueue queue;
+    auto ticket = queue.submit(
+        {input, {}},
+        [ids, final](Request &r, RunSet &out, Job &token) { out = studio::solveMono(r, ids, final, token); },
+        [jsonEvents](studio::JobId id, const string &stage) {
+            if (jsonEvents)
+                std::cout << J{{"job_id", id}, {"phase", "running"}, {"stage", stage}}.dump() << std::endl;
+            else
+                std::cerr << stage << std::endl;
+        });
+    while (ticket.done.wait_for(std::chrono::milliseconds(25)) != std::future_status::ready)
+        if (job.cancel)
+            ticket.cancel();
+    auto &out = ticket.done.get();
+    if (job.cancel || out.state == studio::Phase::Cancelled)
+        throw Cancelled{};
+    if (out.state == studio::Phase::Failed)
+        throw std::runtime_error(out.error.dump());
+    return out.snapshot->results;
+}
 static int execute(vector<string> args) {
-    if (args.size() < 2 || args[1] == "--help") {
-        std::cout << "calib_cli mono --images DIR [--config JSON] --board 9x6 --square-mm 30 --model "
-                     "all|pinhole_radtan|opencv_fisheye|double_sphere|eucm --output NEW_DIR [--manifest CSV] "
-                     "[--seed N] [--no-cache] [--final-model auto|ID] [--rectify]\n"
-                     "Config: optional measurement_roi [x,y,width,height] in raw pixels (diagnostic "
-                     "only)\ncalib_cli rectify "
-                     "--calibration JSON --image FILE --output NEW.png [--hfov 90 --yaw 0 --pitch 0]\n";
+    if (args.size() < 2 || args[1] == "--help" || (args.size() == 3 && args[2] == "--help")) {
+        std::cout
+            << "calib_cli doctor [--json]\ncalib_cli migrate --project OLD.json --output NEW_DIR\n"
+               "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
+               "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
+               "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli recover --project PROJECT.json\n"
+               "calib_cli mono --project PROJECT.json --model ID|all [--dry-run]\n"
+               "calib_cli mono --images DIR [--config JSON] --board 9x6 --square-mm 30 --model "
+               "all|pinhole_radtan|opencv_fisheye|double_sphere|eucm --output NEW_DIR [--manifest CSV] "
+               "[--seed N] [--no-cache] [--final-model auto|ID] [--rectify] [--save-project] [--dry-run]\n"
+               "Config: optional measurement_roi [x,y,width,height] in raw pixels (diagnostic "
+               "only)\ncalib_cli rectify "
+               "--calibration JSON --image FILE --output NEW.png [--hfov 90 --yaw 0 --pitch 0]\n";
         return args.size() < 2 ? 2 : 0;
     }
     int code = 2;
     try {
+        if (args[1] == "import") {
+            if ((args.size() != 6 && args.size() != 7) || args[2] != "--config" || args[4] != "--project" ||
+                (args.size() == 7 && args[6] != "--dry-run"))
+                throw std::invalid_argument(
+                    "import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            std::cout << studio::importImages(fs::u8path(args[3]), fs::u8path(args[5]), args.size() == 7, job)
+                             .dump()
+                      << std::endl;
+            return 0;
+        }
+        if (args[1] == "doctor") {
+            if (args.size() > 3 || (args.size() == 3 && args[2] != "--json"))
+                throw std::invalid_argument("doctor [--json]");
+            std::cout << studio::capabilities().dump(args.size() == 3 ? -1 : 2) << std::endl;
+            return 0;
+        }
+        if (args[1] == "inspect" || args[1] == "archive") {
+            bool inspect = args[1] == "inspect";
+            if ((args.size() != 6 && args.size() != (inspect ? 4 : 8)) || args[2] != "--project" ||
+                (args.size() >= 6 && args[4] != "--output") || (args.size() == 8 && args[6] != "--reconnect"))
+                throw std::invalid_argument("expected --project FILE and --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto output = args.size() >= 6 ? fs::u8path(args[5]) : fs::path{};
+            auto info =
+                inspect ? studio::inspect(file)
+                        : studio::archive(file, output, args.size() == 8 ? fs::u8path(args[7]) : fs::path{});
+            if (inspect && args.size() == 6) {
+                if (!fs::create_directories(output))
+                    throw std::runtime_error("destination exists");
+                writeFile(output / "inspection.json", info.dump(2));
+            }
+            std::cout << info.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "recover") {
+            if (args.size() != 4 || args[2] != "--project")
+                throw std::invalid_argument("recover --project PROJECT.json");
+            code = 7;
+            std::cout << studio::recoverRuns(fs::u8path(args[3])).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "migrate") {
+            if (args.size() != 6 || args[2] != "--project" || args[4] != "--output")
+                throw std::invalid_argument("migrate --project OLD.json --output NEW_DIR");
+            std::cout << studio::migrate(fs::u8path(args[3]), fs::u8path(args[5])).dump() << std::endl;
+            return 0;
+        }
         std::map<string, string> a;
         for (size_t i = 2; i < args.size(); i++) {
             auto k = args[i];
             const std::set<string> monoKeys = {"--images",   "--config",      "--board",    "--square-mm",
                                                "--model",    "--output",      "--manifest", "--seed",
-                                               "--no-cache", "--final-model", "--rectify"};
+                                               "--no-cache", "--final-model", "--rectify",  "--save-project",
+                                               "--project",  "--dry-run"};
             const std::set<string> rectifyKeys = {"--calibration", "--image", "--output",
                                                   "--hfov",        "--yaw",   "--pitch"};
             if (!(args[1] == "mono" ? monoKeys : rectifyKeys).count(k) || a.count(k))
                 throw std::invalid_argument("unknown or repeated option: " + k);
-            if (k == "--no-cache" || k == "--rectify")
+            if (k == "--no-cache" || k == "--rectify" || k == "--save-project" || k == "--dry-run")
                 a[k] = "1";
             else
                 a[k] = args.at(++i);
+        }
+        if (args[1] == "mono" && a.count("--project")) {
+            if (a.size() != 2 + a.count("--dry-run") || !a.count("--model"))
+                throw std::invalid_argument("mono --project PROJECT.json --model ID|all [--dry-run]");
+            auto path = fs::absolute(fs::u8path(a.at("--project")));
+            auto input = studio::loadProjectInput(path, job);
+            auto ids = a.at("--model") == "all" ? models : vector<string>{a.at("--model")};
+            auto ready = studio::inspectMono(input, ids);
+            ready["output"] = (path.parent_path() / "runs").generic_u8string();
+            if (a.count("--dry-run")) {
+                std::cout << ready.dump() << std::endl;
+                return 0;
+            }
+            std::cout << ready.dump() << std::endl;
+            studio::recoverRuns(path);
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto result = queuedSolve(input, ids, "", true);
+            code = 7;
+            auto receipt = studio::publishRun(path, input, result, studio::capabilities(), job);
+            std::cout << receipt.dump() << std::endl;
+            return receipt.at("state") == "failed" ? 4 : 0;
         }
         auto out = fs::u8path(a.at("--output"));
         if (fs::exists(out)) {
@@ -95,12 +200,18 @@ static int execute(vector<string> args) {
         detect(r, job, {}, !a.count("--no-cache"), fs::u8path(a["--manifest"]));
         if (cfg.contains("measurement_roi"))
             r.measurement = parseRegion(cfg.at("measurement_roi"), r.w, r.h);
+        if (a.count("--dry-run")) {
+            auto plan = studio::inspectMono(r, ids);
+            plan["output"] = out.generic_u8string();
+            std::cout << plan.dump() << std::endl;
+            return 0;
+        }
         for (auto &f : r.frames)
             std::cout << f.path << " " << f.split << " " << f.uv.size() << " " << f.reason << "\n";
-        auto set = calibrate(r, ids, final, job);
+        auto set = queuedSolve(r, ids, final, false);
         int n = 0;
         code = 5;
-        publish(set, r, out, job);
+        publish(set, r, out, job, false, 90, 0, 0, a.count("--save-project") != 0);
         for (auto &[id, a] : set.runs) {
             if (a.ok()) {
                 n++;

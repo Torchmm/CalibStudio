@@ -1,9 +1,14 @@
-# CalibStudio · 单目内参
+# CalibStudio · 多传感器标定工作台
 
 C++17 共享核心、命令行和 Qt 6 桌面工作台。支持 Pinhole RadTan、OpenCV Fisheye、Double Sphere 与 EUCM。
 
 从棋盘格实拍图片自动求解内参与逐帧位姿，支持测量区统计、局部协方差、独立留出复核、校正预览以及工程版本恢复。实拍回归已覆盖四个模型，设备精度仍需独立验收。
 
+V2 开发版 P04 提供四个原生工作台入口、照片和视频导入、内参档案、工程归档、后台作业和命令行预检。当前可以实际求解四种单目模型。多目、相机–IMU 和 LVI 页面可检查输入，联合求解仍在开发。HTML 原型源码位于 docs/prototype，生成评审页面所需的本地交接材料及实拍图不随仓库发布。
+
+- [桌面和命令行导入](docs/progress/PROJECTS.md)
+- [P04 实拍与集成验收](docs/progress/P04-REAL.md)
+- [开发进度](docs/progress/tasks.csv)
 - [构建和复跑](docs/mono/BUILD.md)
 - [用户操作](docs/mono/USER_GUIDE.md)
 - [实拍验收与限制](docs/mono/ACCEPTANCE.md)

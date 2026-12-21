@@ -1,0 +1,63 @@
+id,name,depends,status,implementation,tests,evidence,blocker,next
+P01,基线与构建,,verified,src/app/Capabilities.cpp src/storage/ProjectStore.cpp,P01_cli P01_desktop T10_Workspace,build/v2-p01.log docs/progress/win-release.lock.json,,P02
+P02,工程仓库,P01,implemented,src/storage/ProjectStore.cpp src/storage/DependencyGraph.cpp src/target/Checkerboard.cpp,P02_cli P02_cache P02_runs T10_Workspace,docs/progress/P02-REAL.md build/v2-p02-runs.log build/v2-p02-crash.log,尚缺真实多相机版本切换和物理断电验证,P03 统一作业服务
+P03,统一作业服务,P01 P02,implemented,src/jobs/RunQueue.cpp src/app/CalibrationService.cpp src/storage/RunStore.cpp,P03_Queue P02_runs T10_Workspace,build/v2-p03-check.log build/v2-p03-full.log docs/progress/P03-REAL.md,当前仅接入单目，Debug 与 Linux 未复测,P04 桌面外壳和导入
+P04,桌面外壳和导入,P03,implemented,src/gui/MainWindow.cpp src/gui/ImportWizard.cpp src/gui/VideoSource.cpp src/streams/ImageSource.cpp,P04_cli P04_ui,docs/progress/P04-REAL.md build/v2-p04-full.log,待实机视频元数据与多设备映射验收，联合求解另列阶段,P05 坐标与时间库
+P05,坐标与时间库,P01,todo,,,,,"核对 core/FrameGraph.cpp, time/ClockMap.cpp"
+P06,靶标编辑器和检测,P04 P05,todo,,,,,"核对 target/TargetRegistry.cpp, target/AprilGrid.cpp, gui/TargetEditor.cpp"
+T01,创建可构建工程和不可变数据契约,P01 P03,implemented,src/core/Types.hpp,T01_State,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T02,先实现四个模型的几何与测试,T01,implemented,src/models/CameraModel.hpp,T02_Models,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T03,导入真实图片、角点检测和分组,T02,implemented,src/target/Checkerboard.cpp,T03_Detect,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T04,针孔与鱼眼的无先验初始化,T03,implemented,src/solve,T04_OpenCVSeed,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T05,DS 和 EUCM 无手填初值启动,T04,implemented,src/solve,T05_WideInit,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T06,共用 Ceres 联合精化与失败管理,T05,implemented,src/solve,T06_Bundle,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T07,可信度检查、独立验证与模型比较,T06,implemented,src/eval/Metrics.cpp,T07_Holdout T07_Metrics,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T08,四模型校正预览与像素反投影,T07,implemented,src/imaging/Rectifier.cpp,T08_Rectifier,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T09,命令行、工程存储与导出,T08,implemented,src/io/ProjectStore.cpp,T09_Roundtrip,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T10,桌面实现与交互验收,T09,implemented,src/gui/MonoWorkspace.cpp,T10_Workspace,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
+T11,单目实拍与单模块验收,T10,implemented,src/../scripts/accept_mono.py,T11_RealImages,runs/v2-p01-real/independent.json,R6 独立实拍和跨平台验收未完成,复核 V2 集成及附录 A 缺项
+M01,同步组与板姿态,T09 P05 P06,todo,,,,,"核对 rig/GroupBuilder.cpp, rig/TargetPose.cpp"
+M02,双目最小闭环,M01,todo,,,,,"核对 rig/PairSolver.cpp, gui/RigWorkspace.cpp"
+M03,共视图初始化,M02,todo,,,,,"核对 rig/ObservationGraph.cpp, rig/RigInitializer.cpp"
+M04,多目全局平差,M03,todo,,,,,"核对 rig/RigBundle.cpp, rig/RigConstraints.cpp"
+M05,双目校正与独立验证,M04,todo,,,,,"核对 rig/StereoRectifier.cpp, validation/RigChecks.cpp"
+M06,多目交互与归档,M05 T10,todo,,,,,"核对 gui/RigGraph.cpp, gui/RigInspector.cpp, export/RigIO.cpp"
+D01,通道和时间质检,P03 P05,todo,,,,,"核对 streams/CsvReader.cpp, time/Diagnostics.cpp, gui/Timeline.cpp"
+D02,噪声与静止分析,D01,todo,,,,,"核对 vi/Allan.cpp, vi/ImuProfile.cpp, gui/ImuNoise.cpp"
+D03,点云读取和索引,P03 P05,todo,,,,,"核对 streams/PcdReader.cpp, streams/PointTime.cpp, gui/CloudViewer.cpp"
+D04,机器人操作系统数据桥,D01 D03,todo,,,,,"核对 ../bridges/ros1/, ../bridges/ros2/, streams/BridgeReader.cpp"
+D05,时差扫描与可视化,D01 T09,todo,,,,,"核对 time/LagSearch.cpp, gui/LagPlot.cpp"
+D06,连续时间公共引擎,D02 P05,todo,,,,,"核对 trajectory/Spline.cpp, trajectory/ImuFactors.hpp, trajectory/TimeSupport.cpp"
+V01,视觉运动和自动粗对齐,D05 M01,todo,,,,,"核对 vi/VisualMotion.cpp, vi/HandEyeSeed.cpp"
+V02,原生视惯联合优化,V01 D06,todo,,,,,"核对 vi/ViSolver.cpp, vi/CameraSplineFactor.hpp"
+V03,刚性多相机与 IMU,V02 M06,todo,,,,,"核对 vi/RigViSolver.cpp, gui/ViWorkspace.cpp"
+V04,Kalibr 对照与回读,V02 D04,todo,,,,,"核对 ../bridges/kalibr/, export/KalibrIO.cpp"
+V05,视惯复核,V03,todo,,,,,"核对 validation/ViChecks.cpp, gui/ViReviewer.cpp"
+C01,静态标定板提取,D03 M01,todo,,,,,"核对 lc/BoardExtractor.cpp, gui/PlaneSelector.cpp"
+C02,平面初值与精化,C01,todo,,,,,"核对 lc/PlaneSeed.cpp, lc/LcSolver.cpp"
+C03,点云投影和独立复核,C02,todo,,,,,"核对 lc/Projection.cpp, gui/LcWorkspace.cpp, validation/LcChecks.cpp"
+L01,扫描运动与轨迹初值,D03 D06,todo,,,,,"核对 li/ScanOdometry.cpp, li/LiSeed.cpp"
+L02,逐点补偿与局部地图,L01,todo,,,,,"核对 li/Deskewer.cpp, li/SurfelMap.cpp"
+L03,雷达惯性优化,L02,todo,,,,,"核对 li/LiSolver.cpp, li/PointPlaneFactor.hpp"
+L04,雷达惯性工作台,L03,todo,,,,,"核对 gui/LiWorkspace.cpp, validation/LiChecks.cpp"
+J01,子问题复用和共同初始化,V02 L03,todo,,,,,"核对 lvi/JointInitializer.cpp, lvi/SessionAligner.cpp"
+J02,有靶共享轨迹联合求解,J01,todo,,,,,"核对 lvi/JointProblem.cpp, lvi/JointSolver.cpp"
+J03,无靶自然场景模式,J02,todo,,,,,"核对 lvi/FeatureTracks.cpp, lvi/Landmarks.cpp"
+J04,四目和跨次采集,J02 V03 M06,todo,,,,,"核对 lvi/RigJoint.cpp, lvi/MultiSession.cpp"
+J05,动态投影与复核页,J02 C03 L04,todo,,,,,"核对 lvi/MotionProjection.cpp, gui/LviWorkspace.cpp"
+J06,退化与可观测性,J02,todo,,,,,"核对 validation/Observability.cpp, gui/WeakModes.cpp"
+J07,外部联合对照,J01 D04,todo,,,,,"核对 ../bridges/ikalibr/, export/ExternalRun.cpp"
+J08,独立联合验收,J03 J04 J05 J06,todo,,,,,"核对 validation/JointChecks.cpp, export/JointReport.cpp"
+U01,设备发现和录制,P04 D04,todo,,,,,"核对 capture/DeviceRegistry.cpp, capture/Recorder.cpp, gui/CaptureDock.cpp"
+U02,实时采集指导,U01 M06 V05 J05,todo,,,,,"核对 capture/Coach.cpp, gui/AcquisitionWizard.cpp"
+U03,跨页联动和撤销,U02 J08,todo,,,,,"核对 gui/SelectionBus.cpp, gui/CompareDock.cpp, gui/TrustPanel.cpp"
+X01,原生结果和诊断,P03 T09,todo,,,,,"核对 export/NativeWriter.cpp, export/Readback.cpp, gui/ExportWizard.cpp"
+X02,自动报告与版本对比,X01 U03,todo,,,,,"核对 export/Report.cpp, gui/RunHistory.cpp"
+X03,相机和机器人格式,X01 V04,todo,,,,,"核对 export/OpenCvIO.cpp, export/CameraInfoIO.cpp, export/KalibrIO.cpp"
+X04,下游 SLAM 适配,X03 J08,todo,,,,,"核对 export/VinsIO.cpp, export/OrbIO.cpp, export/PaLvioIO.cpp"
+X05,批处理与可复现性,X01 M06 V05 C03 L04 J08,todo,,,,,"核对 cli/main.cpp, jobs/BatchRunner.cpp, gui/BatchPanel.cpp"
+R01,可重现仿真和故障注入,P05 D06 M04,todo,,,,,"核对 ../tests/sim/, ../scripts/generate_rig.py"
+R02,整机实拍验收,T11 M06 V05 C03 L04 J08 U03 X05 R01,todo,,,,,"核对 ../tests/real/, ../scripts/accept_system.py"
+R03,性能稳定性与异常恢复,X05 U03,todo,,,,,"核对 ../tests/stress/, ../scripts/bench.py"
+R04,双平台安装及文档,X04 X05 U03,todo,,,,,"核对 ../packaging/, ../scripts/package_windows.ps1, ../scripts/package_linux.sh"
+R05,最终验收和交接,R02 R03 R04 J07,todo,,,,,"核对 ../docs/RELEASE.md, ../scripts/release_gate.py"

@@ -1,7 +1,7 @@
 #pragma once
 #include "core/CalibrationService.hpp"
 #include <QtWidgets>
-#include <QtConcurrent>
+#include "app/CalibrationService.hpp"
 using namespace mono;
 struct Canvas : QGraphicsView {
     QGraphicsScene sc;
@@ -61,8 +61,10 @@ class Workspace : public QMainWindow {
     void manualPreview();
     void checks();
     string selected;
-    std::shared_ptr<Job> job;
-    QFutureWatcher<void> watcher;
+    studio::RunQueue queue{2};
+    studio::Ticket ticket;
+    fs::path projectFile;
+    void rerunProject();
     QSpinBox *cols, *rows, *corner, *gain, *yaw, *pitch, *fov;
     QDoubleSpinBox *step, *threshold;
     QComboBox *model, *sort, *view;
@@ -74,6 +76,8 @@ class Workspace : public QMainWindow {
     void showRegion();
     QListWidget *list;
     QTableWidget *params;
+    QLabel *sequence;
+    QPushButton *saveA, *restoreA;
     QLabel *info, *board, *note, *pixel, *heading;
     QPushButton *exportBtn, *cancelBtn, *runBtn, *allBtn, *finalBtn;
     vector<QPushButton *> metrics;
@@ -81,11 +85,15 @@ class Workspace : public QMainWindow {
     Plot *bars, *grid, *orbit, *radial;
     QPlainTextEdit *solver, *compare, *ab, *quality, *log;
     QSplitter *mainSplit, *center, *upper;
-    vector<Request> undo;
+    vector<Request> undo, redo;
+    J catalog;
+    std::function<void()> refreshed;
+    void replaceInput(Request input, J sources);
+    QPushButton *projectMenu, *openBtn, *saveBtn, *undoBtn, *redoBtn;
     QMap<QString, QIcon> icons;
     std::optional<Camera> preview;
     QCheckBox *advanced;
-    Workspace();
+    explicit Workspace(bool embedded = false);
     ~Workspace();
     Run *current();
     Frame *frame();

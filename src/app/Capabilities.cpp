@@ -1,0 +1,35 @@
+#include "Capabilities.hpp"
+#include "models/CameraModel.hpp"
+#include <ceres/version.h>
+#include <Eigen/Core>
+#include <openssl/crypto.h>
+#include <sqlite3.h>
+
+namespace studio {
+mono::J capabilities() {
+    using namespace mono;
+    J result = {{"schema_version", 2},
+                {"version", STUDIO_VERSION},
+                {"compiler", STUDIO_COMPILER},
+                {"configuration", STUDIO_BUILD},
+                {"cmake", STUDIO_CMAKE},
+                {"dependencies",
+                 {{"OpenCV", cv::getVersionString()},
+                  {"Ceres", CERES_VERSION_STRING},
+                  {"Eigen", std::to_string(EIGEN_WORLD_VERSION) + "." + std::to_string(EIGEN_MAJOR_VERSION) +
+                                "." + std::to_string(EIGEN_MINOR_VERSION)},
+                  {"OpenSSL", OpenSSL_version(OPENSSL_VERSION)},
+                  {"SQLite", sqlite3_libversion()},
+                  {"nlohmann_json", J::meta().at("version").at("string")}}},
+                {"models", models},
+                {"modules", {{"mono", true}, {"rig", false}, {"vi", false}, {"lvi", false}}},
+                {"bridges", {{"ros1", false}, {"ros2", false}, {"kalibr", false}, {"ikalibr", false}}}};
+#ifdef STUDIO_QT
+    result["dependencies"]["Qt"] = STUDIO_QT;
+    result["desktop_built"] = true;
+#else
+    result["desktop_built"] = false;
+#endif
+    return result;
+}
+} // namespace studio

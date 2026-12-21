@@ -19,6 +19,19 @@
         "CMAKE_BUILD_TYPE": "Release",
         "WITH_GUI": "OFF"
       }
+    },
+    {
+      "name": "win-debug",
+      "inherits": "win-release",
+      "binaryDir": "${sourceDir}/build/win-debug"
+    },
+    {
+      "name": "linux-debug",
+      "inherits": "linux-release",
+      "binaryDir": "${sourceDir}/build/linux-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     }
   ],
   "buildPresets": [
@@ -31,6 +44,15 @@
       "name": "linux-release",
       "configurePreset": "linux-release",
       "configuration": "Release"
+    },
+    {
+      "name": "win-debug",
+      "configurePreset": "win-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
     }
   ],
   "testPresets": [
@@ -43,6 +65,15 @@
       "name": "linux-release",
       "configurePreset": "linux-release",
       "configuration": "Release"
+    },
+    {
+      "name": "win-debug",
+      "configurePreset": "win-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
     }
   ]
 }

@@ -1,4 +1,9 @@
 #include "MonoWorkspace.hpp"
+#include "streams/ImageSource.hpp"
+#include "app/Capabilities.hpp"
+#include "storage/ProjectStore.hpp"
+#include "storage/DependencyGraph.hpp"
+#include "storage/RunStore.hpp"
 static QString q(const string &s) {
     return QString::fromStdString(s);
 }
@@ -246,10 +251,10 @@ static QVBoxLayout *panel(QSplitter *s) {
     l->setContentsMargins(5, 4, 5, 4);
     return l;
 }
-Workspace::Workspace() {
+Workspace::Workspace(bool embedded) {
     setWindowTitle("CalibStudio   /   单目内参");
     resize(1480, 900);
-    setAcceptDrops(true);
+    setAcceptDrops(!embedded);
     setStyleSheet(R"(
  QWidget{background:#101b29;color:#dce7f7;font:12px "Microsoft YaHei UI";}
  QToolTip{background:#24394d;color:white}
@@ -274,63 +279,147 @@ Workspace::Workspace() {
     auto title = new QLabel("◉  CalibStudio   /   单目内参");
     title->setObjectName("title");
     bar->addWidget(title);
-    button(bar, "导入文件夹", [this] {
-        auto p = QFileDialog::getExistingDirectory(this);
-        if (!p.isEmpty())
-            import(pathOf(p), {});
+    title->setVisible(!embedded);
+    auto menu = new QMenu(this);
+    menu->addAction("构建与依赖", this, [this] {
+        auto info = studio::capabilities();
+        info["dependencies"]["Qt_runtime"] = qVersion();
+        QMessageBox::information(this, "CalibStudio · 本机能力", q(info.dump(2)));
     });
-    button(bar, "照片", [this] {
-        auto a =
-            QFileDialog::getOpenFileNames(this, "导入照片", {}, "照片 (*.jpg *.png *.bmp *.jpeg *.webp)");
-        vector<fs::path> v;
-        for (auto p : a)
-            v.push_back(pathOf(p));
-        if (v.size())
-            import(v.front().parent_path(), v);
+    menu->addAction("预检当前模型（自动模式）", this, [this] {
+        guard([this] {
+            if (!set.finalModel.empty())
+                throw std::invalid_argument("留出集已使用，请重新采集。");
+            auto r = request;
+            r.options = J::object();
+            Job token;
+            checkFiles(r, token);
+            auto plan = studio::inspectMono(r, {id()});
+            auto &split = plan.at("split");
+            QMessageBox box(this);
+            box.setWindowTitle("单目预检");
+            box.setText(
+                q(id()) +
+                QString(" · 待估内参 %1 个\n拟合 %2 帧 · 选模 %3 帧 · 留出 %4 帧\n未启动求解，未打开留出集。")
+                    .arg(plan.at("parameters").at(id()).at("estimated").get<int>())
+                    .arg(int(split.at("fit").size()))
+                    .arg(int(split.at("select").size()))
+                    .arg(int(split.at("holdout").size())));
+            box.setDetailedText(q(plan.dump(2)));
+            box.exec();
+        });
     });
-    button(bar, "打开", [this] {
+    menu->addAction("按 V2 工程快照重跑当前模型", this, [this] { guard([this] { rerunProject(); }); });
+    menu->addAction("复制迁移旧工程…", this, [this] {
+        auto file = QFileDialog::getOpenFileName(this, "选择 V1 工程", {}, "工程 (*.json)");
+        if (file.isEmpty())
+            return;
+        auto target = QFileDialog::getSaveFileName(this, "新工程目录名（必须尚不存在）");
+        if (target.isEmpty())
+            return;
+        guard([&] {
+            studio::migrate(pathOf(file), pathOf(target));
+            QMessageBox::information(this, "迁移完成", "原工程未改动。可打开新目录中的 project.json。");
+        });
+    });
+    menu->addAction("检查 V2 工程来源…", this, [this] {
+        auto file = QFileDialog::getOpenFileName(this, "选择工程清单", {}, "工程 (*.json)");
+        if (file.isEmpty())
+            return;
+        guard([&] {
+            auto report = studio::inspect(pathOf(file));
+            QMessageBox box(this);
+            box.setWindowTitle("工程来源检查");
+            box.setText(QString("已检查 %1 个当前及历史引用，%2 个文件缺失或内容已改变。%3")
+                            .arg(report.at("checked_references").get<int>())
+                            .arg(int(report.at("issues").size()))
+                            .arg(report.at("snapshot_stale").get<bool>() ? "当前结果已过期。" : ""));
+            box.setDetailedText(q(report.dump(2)));
+            box.exec();
+        });
+    });
+    menu->addAction("归档 V2 工程与原图…", this, [this] {
+        auto file = QFileDialog::getOpenFileName(this, "选择工程清单", {}, "工程 (*.json)");
+        if (file.isEmpty())
+            return;
+        guard([&] {
+            fs::path reconnect;
+            if (!studio::inspect(pathOf(file)).at("sources_ok").get<bool>()) {
+                auto root =
+                    QFileDialog::getExistingDirectory(this, "原图有变化，请选择重连根目录，将按内容匹配");
+                if (root.isEmpty())
+                    return;
+                reconnect = pathOf(root);
+            }
+            auto target = QFileDialog::getSaveFileName(this, "新归档目录名（必须尚不存在）");
+            if (target.isEmpty())
+                return;
+            studio::archive(pathOf(file), pathOf(target), reconnect);
+            QMessageBox::information(this, "归档完成", "原图已校验并复制，可打开归档目录内的 project.json。");
+        });
+    });
+    projectMenu = button(bar, "工程", [] {});
+    projectMenu->setMenu(menu);
+    if (!embedded) {
+        button(bar, "导入文件夹", [this] {
+            auto p = QFileDialog::getExistingDirectory(this);
+            if (!p.isEmpty())
+                import(pathOf(p), {});
+        });
+        button(bar, "照片", [this] {
+            auto a =
+                QFileDialog::getOpenFileNames(this, "导入照片", {}, "照片 (*.jpg *.png *.bmp *.jpeg *.webp)");
+            vector<fs::path> v;
+            for (auto p : a)
+                v.push_back(pathOf(p));
+            if (v.size())
+                import(v.front().parent_path(), v);
+        });
+    }
+    openBtn = button(bar, "打开", [this] {
         auto p = QFileDialog::getOpenFileName(this, "打开工程", {}, "工程 (*.json)");
         if (!p.isEmpty())
             guard([&] { open(pathOf(p)); });
     });
-    button(bar, "保存", [this] {
+    saveBtn = button(bar, "保存", [this] {
         auto p = QFileDialog::getSaveFileName(this, "另存工程", "project.json");
         if (!p.isEmpty())
             guard([&] { save(pathOf(p)); });
     });
-    button(bar, "撤销", [this] {
+    undoBtn = button(bar, "撤销", [this] {
         if (!undo.empty()) {
+            redo.push_back(request);
             request = undo.back();
             undo.pop_back();
             refresh();
         }
     });
-    button(bar, "重置", [this] {
-        request = {};
-        set = {};
-        A = {};
-        reference = {};
-        history.clear();
-        undo.clear();
-        preview.reset();
-        selected.clear();
+    redoBtn = button(bar, "重做", [this] {
+        if (redo.empty())
+            return;
+        undo.push_back(request);
+        request = redo.back();
+        redo.pop_back();
         refresh();
     });
+    if (!embedded)
+        button(bar, "重置", [this] { replaceInput({}, {}); });
     button(bar, "可信度", [this] { guard([this] { checks(); }); });
     versions = button(bar, "版本", [this] { guard([this] { showVersions(); }); });
     versions->setObjectName("versions");
-    button(bar, "保存 A", [this] {
+    saveA = button(bar, "保存 A", [this] {
         if (valid()) {
             A = set;
             reference = request;
             refresh();
         }
     });
-    button(bar, "回滚 A", [this] {
+    restoreA = button(bar, "回滚 A", [this] {
         if (!A.runs.empty()) {
             set = A;
             request = reference;
             undo.clear();
+            redo.clear();
             updateBoard();
             refresh();
         }
@@ -340,8 +429,11 @@ Workspace::Workspace() {
     runBtn->setObjectName("primary");
     allBtn = button(bar, "全部四模型", [this] { start(true); });
     cancelBtn = button(bar, "取消", [this] {
-        if (job)
-            job->cancel = true;
+        ticket.cancel();
+        ticket = {};
+        busy = false;
+        refresh();
+        note->setText("已取消 · 保留前次结果");
     });
     exportBtn = button(bar, "导出标定结果", [this] { guard([&] { exportDialog(); }); });
     auto m = row(root);
@@ -364,7 +456,10 @@ Workspace::Workspace() {
     mainSplit = new QSplitter;
     root->addWidget(mainSplit, 1);
     auto l = panel(mainSplit);
-    l->addWidget(new QLabel("图像序列    /    CAM 0"));
+    sequence = new QLabel;
+    sequence->setTextFormat(Qt::PlainText);
+    sequence->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    l->addWidget(sequence);
     sort = new QComboBox;
     sort->addItems({"采集顺序", "误差降序", "仅检测失败", "仅超限", "已停用", "覆盖贡献"});
     l->addWidget(sort);
@@ -485,11 +580,11 @@ Workspace::Workspace() {
     auto sideL = new QVBoxLayout(side);
     sideL->addWidget(new QLabel("标定板  /  横纵内角点 · 格长 mm"));
     auto spec = row(sideL);
-    spec->addWidget(cols = spin(3, 80, 9));
-    spec->addWidget(rows = spin(3, 80, 6));
+    spec->addWidget(cols = spin(3, 100, 9));
+    spec->addWidget(rows = spin(3, 100, 6));
     step = new QDoubleSpinBox;
-    step->setDecimals(3);
-    step->setRange(.001, 9999);
+    step->setDecimals(4);
+    step->setRange(.0001, 10000);
     step->setMaximumWidth(92);
     step->setValue(30);
     spec->addWidget(step);
@@ -617,9 +712,7 @@ Workspace::Workspace() {
 }
 
 Workspace::~Workspace() {
-    if (job)
-        job->cancel = true;
-    watcher.waitForFinished();
+    queue.shutdown();
     QSettings s("CalibStudio", QCoreApplication::applicationName());
     s.setValue("main", mainSplit->saveState());
     s.setValue("upper", upper->saveState());
@@ -716,6 +809,14 @@ void Workspace::refresh() {
         b->setEnabled(!busy);
     for (auto w : {static_cast<QWidget *>(mainSplit), static_cast<QWidget *>(cols)})
         w->setEnabled(!busy);
+    undoBtn->setEnabled(!busy && !undo.empty());
+    redoBtn->setEnabled(!busy && !redo.empty());
+    auto channel = catalog.is_object() ? q(catalog.value("active_channel", "")) : QString();
+    sequence->setText("图像序列    /    " + (channel.isEmpty() ? QString("—") : channel));
+    saveA->setEnabled(ok && !busy);
+    restoreA->setEnabled(!A.runs.empty() && !busy);
+    saveA->setToolTip("请先取得当前模型的有效标定结果");
+    restoreA->setToolTip("需已保存的对照 A");
     cancelBtn->setEnabled(busy);
     versions->setEnabled(!history.empty() && !busy);
     versions->setText(QString("版本 · %1").arg(history.size()));
@@ -809,7 +910,8 @@ void Workspace::refresh() {
         selected = seq.front()->id;
     }
     QStringList stats = {
-        "启用拟合图像\n" + QString::number(active) + " / " + QString::number(request.frames.size()),
+        "启用拟合图像\n" +
+            (have ? QString::number(active) + " / " + QString::number(request.frames.size()) : QString("—")),
         "拟合 RMS\n" + (ok ? value(a->doc["fit"]["rms_px"]) + " px" : QString("—")),
         "最高帧误差\n" + (max >= 0 ? n(max) + " px" : QString("—")),
         "空间覆盖  ·  10 × 6\n" + (active ? n(100 * cov["fraction"].get<double>(), 1) + "%" : QString("—")),
@@ -896,6 +998,8 @@ void Workspace::refresh() {
         }
     }
     draw(true);
+    if (refreshed)
+        refreshed();
 }
 static QPixmap pix(const cv::Mat &m) {
     return QPixmap::fromImage(QImage(m.data, m.cols, m.rows, m.step, QImage::Format_BGR888).copy());
@@ -1046,59 +1150,72 @@ void Workspace::draw(bool fit) {
     canvas->viewport()->update();
 }
 void Workspace::work(std::function<void(Request &, RunSet &, Job &)> operation, Action action) {
-    if (busy)
+    if (busy && action == Action::Other)
         return;
-    busy = true;
-    refresh();
-    job = std::make_shared<Job>();
-    auto token = job;
-    auto result = std::make_shared<std::pair<Request, RunSet>>(request, set);
-    auto failure = std::make_shared<QString>();
-    token->progress = [this, tokenPtr = job.get()](string s) {
+    auto progress = [this](studio::JobId id, const string &stage) {
         QMetaObject::invokeMethod(
             this,
-            [this, tokenPtr, s] {
-                if (job.get() == tokenPtr && busy) {
-                    note->setText(q(s));
-                    log->appendPlainText(q(s));
+            [this, id, stage] {
+                if (!busy || ticket.id != id)
+                    return;
+                note->setText(q(stage));
+                log->appendPlainText(q(stage));
+            },
+            Qt::QueuedConnection);
+    };
+    auto finish = [this, action](studio::JobId id, const studio::Outcome &out) {
+        QMetaObject::invokeMethod(
+            this,
+            [this, id, out, action] {
+                if (ticket.id != id)
+                    return;
+                busy = false;
+                ticket = {};
+                if (out.state == studio::Phase::Succeeded) {
+                    request = out.snapshot->input;
+                    set = out.snapshot->results;
+                    if (action == Action::Import) {
+                        catalog = nullptr;
+                        projectFile.clear();
+                        history.clear();
+                        reference = {};
+                        A = {};
+                        undo.clear();
+                        redo.clear();
+                        icons.clear();
+                    }
+                    if (action == Action::Solve &&
+                        std::any_of(set.runs.begin(), set.runs.end(),
+                                    [](const auto &entry) { return entry.second.ok(); }))
+                        history.push_back({request, set});
+                }
+                refresh();
+                if (out.state == studio::Phase::Cancelled)
+                    note->setText("已取消 · 保留前次结果");
+                if (out.state == studio::Phase::Failed) {
+                    note->setText(q(out.error.at("reason").get<string>()));
+                    log->appendPlainText(q(out.error.dump()));
                 }
             },
             Qt::QueuedConnection);
     };
-    disconnect(&watcher, nullptr, this, nullptr);
-    connect(&watcher, &QFutureWatcher<void>::finished, this, [this, result, failure, token, action] {
-        busy = false;
-        if (!token->cancel && failure->isEmpty()) {
-            request = std::move(result->first);
-            set = std::move(result->second);
-            if (action == Action::Import) {
-                history.clear();
-                reference = {};
-                A = {};
-                undo.clear();
-                icons.clear();
-            }
-            if (action == Action::Solve && std::any_of(set.runs.begin(), set.runs.end(),
-                                                       [](const auto &entry) { return entry.second.ok(); }))
-                history.push_back({request, set});
+    if (busy)
+        ticket.cancel();
+    auto checked = [operation = std::move(operation), action](Request &r, RunSet &s, Job &job) {
+        operation(r, s, job);
+        if (action != Action::Solve)
+            return;
+        string failure = "标定失败，保留前次结果";
+        for (auto &[id, candidate] : s.runs) {
+            if (candidate.ok())
+                return;
+            failure += " · " + id + " " + candidate.doc.value("reason", "unknown error");
         }
-        refresh();
-        if (token->cancel)
-            note->setText("已取消 · 保留前次结果");
-        else if (!failure->isEmpty()) {
-            note->setText(*failure);
-            log->appendPlainText(*failure);
-        }
-    });
-    watcher.setFuture(QtConcurrent::run([result, token, operation, failure] {
-        try {
-            operation(result->first, result->second, *token);
-        } catch (Cancelled &) {
-            token->cancel = true;
-        } catch (const std::exception &e) {
-            *failure = q(e.what());
-        }
-    }));
+        throw std::runtime_error(failure);
+    };
+    ticket = queue.submit({request, set}, std::move(checked), progress, finish);
+    busy = true;
+    refresh();
 }
 void Workspace::import(fs::path root, vector<fs::path> files) {
     work(
@@ -1110,6 +1227,24 @@ void Workspace::import(fs::path root, vector<fs::path> files) {
             s = {};
         },
         Action::Import);
+}
+void Workspace::rerunProject() {
+    if (projectFile.empty() || busy || dirty || advanced->isChecked() || !set.finalModel.empty())
+        throw std::invalid_argument("请先打开未修改、未最终复核的 V2 工程，并关闭辅助模式。");
+    auto target = id();
+    work(
+        [file = projectFile, target](Request &r, RunSet &s, Job &job) {
+            auto frozen = studio::loadProjectInput(file, job);
+            if (key(frozen) != key(r))
+                throw std::runtime_error("工程输入已改变，请重新打开。");
+            if (frozen.options.contains("initial") ||
+                !frozen.options.value("locks", vector<string>{}).empty())
+                throw std::invalid_argument("请打开自动模式工程。");
+            r = std::move(frozen);
+            s = studio::solveMono(r, {target}, "", job);
+            studio::publishRun(file, r, s, studio::capabilities(), job);
+        },
+        Action::Solve);
 }
 void Workspace::start(bool all, bool final) {
     if (final && !freshHoldout()) {
@@ -1158,7 +1293,7 @@ void Workspace::start(bool all, bool final) {
             }
             if (changed)
                 redetect(r, j);
-            s = calibrate(r, all ? models : vector<string>{currentId}, "", j);
+            s = studio::solveMono(r, all ? models : vector<string>{currentId}, "", j);
         },
         Action::Solve);
 }
@@ -1204,6 +1339,7 @@ void Workspace::edit(int action) {
         note->setText(q(e.what()));
         return;
     }
+    redo.clear();
     undo.push_back(request);
     request = r;
     refresh();
@@ -1279,6 +1415,7 @@ void Workspace::showVersions() {
             request = version.input;
             set = version.results;
             undo.clear();
+            redo.clear();
         }
         {
             QSignalBlocker blockModel(model), blockEdit(advanced);
@@ -1308,6 +1445,8 @@ void Workspace::save(fs::path file) {
         throw std::runtime_error("请另存为新文件");
     auto base = fs::absolute(file).parent_path();
     auto j = projectData(request, set, base);
+    if (!catalog.empty())
+        j["catalog"] = studio::relocateCatalog(catalog, {}, base);
     j["reviewed"] = reviewed;
     j["history"] = J::array();
     for (auto &version : history)
@@ -1319,8 +1458,34 @@ void Workspace::save(fs::path file) {
     if (!out.open(QIODevice::WriteOnly) || out.write(s.data(), s.size()) != qint64(s.size()) || !out.commit())
         throw std::runtime_error("保存失败");
 }
+void Workspace::replaceInput(Request input, J sources) {
+    if (busy)
+        return;
+    projectFile.clear();
+    catalog = std::move(sources);
+    request = std::move(input);
+    set = {};
+    set.fingerprint = key(request);
+    A = {};
+    reference = {};
+    history.clear();
+    undo.clear();
+    redo.clear();
+    preview.reset();
+    icons.clear();
+    selected.clear();
+    QSignalBlocker a(advanced), s(sort), v(view);
+    advanced->setChecked(false);
+    sort->setCurrentIndex(0);
+    view->setCurrentIndex(0);
+    refresh();
+}
 void Workspace::open(fs::path file) {
-    auto j = J::parse(bytes(file));
+    auto j = studio::readMono(file);
+    J recovery;
+    bool v2 = J::parse(bytes(file)).contains("schema_version");
+    if (v2 && fs::exists(file.parent_path() / "runs"))
+        recovery = studio::recoverRuns(file);
     auto base = fs::absolute(file).parent_path();
     Request r, ref;
     RunSet s, a;
@@ -1343,6 +1508,15 @@ void Workspace::open(fs::path file) {
                         used.insert(f.hash);
         }
     }
+    auto restoredCatalog = studio::relocateCatalog(j.value("catalog", J()), base, {});
+    ticket.cancel();
+    ticket = {};
+    busy = false;
+    catalog = std::move(restoredCatalog);
+    icons.clear();
+    selected.clear();
+    preview.reset();
+    projectFile = v2 ? fs::absolute(file) : fs::path{};
     history = std::move(loaded);
     reviewed = std::move(used);
     request = r;
@@ -1350,7 +1524,18 @@ void Workspace::open(fs::path file) {
     A = a;
     reference = ref;
     undo.clear();
+    redo.clear();
     refresh();
+    if (!recovery.is_null()) {
+        auto message = QString("工程运行记录 · 可用 %1 · 恢复 %2 · 异常 %3 · 未完成 %4 · 求解失败 %5")
+                           .arg(int(recovery["available"].size()))
+                           .arg(int(recovery["recovered"].size()))
+                           .arg(int(recovery["invalid"].size()))
+                           .arg(int(recovery["incomplete"].size()))
+                           .arg(int(recovery["failed"].size()));
+        note->setText(message);
+        log->appendPlainText(message + "\n" + q(recovery.dump(2)));
+    }
 }
 void Workspace::exportDialog() {
     if (!valid())

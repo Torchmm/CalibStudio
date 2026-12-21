@@ -1,0 +1,40 @@
+# V2 开发接续
+
+从 1df37b5 开始，开发分支 calibstudio-mono。Windows Release 已验证 P01，未改动原生标定算法。模板与输入数据留在本机。逻辑路径见 repo-map.md。读取 V2 总任务书、tasks.csv、acceptance.csv 和本文件后，复核工作树和测试，继续首个可执行未完成项。剩余编号以 tasks.csv 非 verified 行为准。
+
+## P01
+
+- 基线 ctest --preset win-release --no-tests=error --output-on-failure，13 通过，0 失败，0 跳过。见 build/v2-baseline.log。
+- python scripts/accept_mono.py --out runs/v2-p01-real，4 个单跑和 all 均退出 0。独立复算最大误差 4.69e-13 px。见 runs/v2-p01-real/independent.json。R6 缺独立采集和实测尺寸，E01 仍未通过。
+- 初始 P01.py 复现旧 CLI 不支持 doctor。设置 VCPKG_ROOT 后 cmake --preset win-release，cmake --build --preset win-release --parallel 1 -- /nr:false。多进程 MSBuild 在沙箱内挂起，改用单进程构建成功。Qt 部署提示缺少翻译目录，应用自身中文界面不依赖该目录。
+- ctest --preset win-release -L '^P01$' --no-tests=error --output-on-failure --output-log build/v2-p01.log，3 通过。去掉 -L 和过滤值，日志改为 build/v2-p01-full.log，全量 15 通过，0 失败，0 跳过。未验证 Linux、Debug、实际 ROS 桥和目标硬件。
+- build/win-release/bin/calib_cli.exe doctor --json 输出构建能力。核对 win-release.lock.json。桌面可用“工程”菜单查看。
+- build/win-release/bin/calib_cli.exe migrate --project old.json --output new-dir 复制到新目录。旧文件逐字节保存在 backup/project.v1.json。项目打开时校验快照，保持 A、历史版本及留出复核记录。原图保留外部引用。旧版“保存”仍输出兼容单目快照，禁止覆盖。
+## P02 当前进度
+
+- 工程使用说明见 PROJECTS.md，实拍摘要见 P02-REAL.md。已实现单目快照的事务建库与归档、只读检查、按指纹重连、传递影响预览和损坏缓存重建。SQLite 索引当前单目快照，历史及 A 仍由 project.json 提供。仅迁移目录支持来源检查与打包归档。
+- 初测发现合法形状的角点缓存发生偏移后被复用，历史照片缺失时来源检查漏报，归档可能丢失扩展元数据，Windows 深目录下的长路径会导致归档失败。已分别增加校验与回归，采用 SQLite 备份接口保留依赖，实拍照片按清单去重后使用短目录。
+- cmake --build --preset win-release --parallel 1 -- /nr:false 构建通过。ctest --preset win-release -L '^P02$' --no-tests=error --output-on-failure --output-log build/v2-p02-check.log 为 3/3。移除过滤选项，全量 17 通过，0 失败，0 跳过，见 build/v2-p02-full.log。追加 SQLite 写进程中断测试后单独复测 P02_cli 为 1/1，见 build/v2-p02-crash.log。该用例用隔离数据库与 SQLite 可写重开触发回滚。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-P02-win64 生成体验包，ZIP 校验、依赖检查、包内 doctor 和离屏启动均通过。ZIP SHA-256 为 013D766ED55033642F8EE03254EB2B4BC6B1B848E3BB19330DB4B3CC086E1540。
+- python scripts/accept_mono.py --cli dist/CalibStudio-2.0-P02-win64/calib_cli.exe --out runs/v2-p02-packaged 返回 0。复跑请改用新输出目录。
+- P02 保持 implemented。进程中断回滚和人工构造的多级依赖图已有测试，仍需完成 runs 目录中断发布、启动时孤立目录恢复、实际多相机版本切换验证。尚未进行物理断电验证。P03 统一作业服务未开始。
+- 下一条命令为 ctest --preset win-release -L '^P02$' --no-tests=error --output-on-failure。继续验证新运行的事务发布和中断恢复，并接入 P03。
+
+## P02 续做
+
+开发基线 4f57115。增加 --save-project、mono --project 和 recover 以及桌面打开时扫描运行记录。迁移后保留快照，重跑写入 runs/<id>。第一次测试旧版 CLI 拒绝 --save-project。单进程构建后 ctest --preset win-release -L '^P02$' --no-tests=error --output-on-failure --output-log build/v2-p02-runs.log，4 通过 0 失败 0 跳过。P02_runs 用真实照片注入索引提交失败，确认旧版本保留、缺图和文件损坏阻断、恢复幂等及归档可读。未测试物理掉电及真实机架换镜头。下一条命令为 ctest --preset win-release -L '^P03$' --no-tests=error --output-on-failure。
+
+## P03 当前接续点
+
+- 3cfe15d 之后新增独立于 Qt 的有界作业队列、单目预检、冻结、进度、错误、取消、重试。CLI 和桌面共享求解服务，桌面按票据 ID 隔离迟到回调。V2 重跑写入独立运行目录，旧快照不被替换。说明见 PROJECTS.md。
+- 基线无 P03 标签。旧 CLI 不识别 --dry-run。复核后补测失败结果误报可用、旧工程无索引和旧任务迟到，修复全部候选失败覆盖旧结果的问题。单进程构建命令为 cmake --build --preset win-release --parallel 1 -- /nr:false。
+- ctest --preset win-release -L '^P03$' --no-tests=error --output-on-failure --output-log build/v2-p03-check.log，3 通过 0 失败 0 跳过。ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-p03-full.log，19 通过 0 失败 0 跳过。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-P03-win64 和 python scripts/accept_mono.py --cli dist/CalibStudio-2.0-P03-win64/calib_cli.exe --out runs/v2-p03-packaged 成功。构建与打包时 VCPKG_ROOT 指向本机 vcpkg。原图保存在本地，体验包不包含工程数据。复测输出目录另取新名。详情见 P03-REAL.md。
+- 单目以外模块、真实机架换档案、硬件掉电、R6 独立实拍、Debug 和 Linux 均无新增通过证据。下一条命令为 ctest --preset win-release -L '^P03$' --no-tests=error --output-on-failure。复核后继续 P04 桌面外壳和导入，P05 坐标与时间库也已具备依赖。尚未完成的编号见 tasks.csv，整机验收见 acceptance.csv。
+
+## P04 桌面外壳和导入
+
+- 982ce92 上复测 P03 通过。旧 CLI 缺少 import，增加 P04_cli 后验证建工程、预检、尺寸隔离和内参独立性。搬迁负例见 build/v2-p04-archive-red.log，修复归档清单和来源校验。Qt 桌面新增四导航、LVI 子页、映射预览和异步提帧。界面检查见 build/win-release/p04-*.png。
+- ctest --preset win-release -L '^P04$' --no-tests=error --output-on-failure --output-log build/v2-p04-check.log 为 2/2。去掉过滤条件，全量日志 build/v2-p04-full.log 为 21/21，0 失败、0 跳过。
+- 体验包 dist/CalibStudio-2.0-P04-win64.zip，示例 runs/v2-p04-example/lab/project.json。包内 CLI 实拍复算、归档和解压启动见 P04-REAL.md。操作及限制见 PROJECTS.md。
+- 下一步复测 P04，按 P05 实现坐标与时间库。时间未知的帧不能由展示时间或帧率生成同步观测。P04 状态为 implemented，实机同步、曝光和多设备换档案仍需后续验收。

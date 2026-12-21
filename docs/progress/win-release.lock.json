@@ -1,0 +1,17 @@
+{
+  "cmake": "4.3.3",
+  "compiler": "MSVC 19.44.35228.0",
+  "configuration": "Release",
+  "dependencies": {
+    "Ceres": "2.2.0",
+    "Eigen": "3.4.0",
+    "OpenCV": "4.10.0",
+    "OpenSSL": "OpenSSL 3.4.1 11 Feb 2025",
+    "Qt": "6.8.3",
+    "SQLite": "3.49.1",
+    "nlohmann_json": "3.11.3"
+  },
+  "platform": "Windows x64",
+  "GoogleTest": "1.15.2",
+  "Python": "3.12.10"
+}

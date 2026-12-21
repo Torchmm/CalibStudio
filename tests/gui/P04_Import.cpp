@@ -1,0 +1,166 @@
+#include "gui/MainWindow.hpp"
+#include "gui/ImportWizard.hpp"
+#include <QtTest>
+using namespace studio;
+
+class ImportCheck : public QObject {
+    Q_OBJECT
+    QString photos = QDir("../../data/sample").absolutePath();
+    static void capture(QWidget &w, QString name) {
+        QApplication::processEvents();
+        w.grab().save("p04-" + name + ".png");
+    }
+  private slots:
+    void initTestCase() {
+        QStandardPaths::setTestModeEnabled(true);
+#ifdef Q_OS_WIN
+        for (auto font : {"msyh.ttc", "msyhbd.ttc"})
+            QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
+#endif
+        if (!QFile::exists(photos + "/left01.jpg"))
+            QSKIP("BLOCKED_REAL_DATA");
+    }
+    void desktop() {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        auto root = temp.path() + "/cam2";
+        QVERIFY(QDir().mkpath(root));
+        auto cli = QCoreApplication::applicationDirPath() + "/calib_cli";
+        QProcess p;
+        p.start(cli, {"mono", "--images", photos, "--model", "pinhole_radtan", "--board", "9x6",
+                      "--square-mm", "30", "--output", temp.path() + "/baseline"});
+        QVERIFY(p.waitForFinished(60000));
+        QCOMPARE(p.exitCode(), 0);
+        auto profile = root + "/profile.json";
+        QVERIFY(QFile::copy(temp.path() + "/baseline/pinhole_radtan/result.json", profile));
+        for (auto file : QDir(photos).entryList({"*.jpg"}))
+            QVERIFY(QFile::copy(photos + "/" + file, root + "/" + file));
+        QFile bad(root + "/bad.png");
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("bad");
+        bad.close();
+        MainWindow w;
+        w.resize(1366, 820);
+        w.show();
+        auto press = [&](QString id) { w.findChild<QPushButton *>(id)->click(); };
+        press("nav0");
+        QTest::qWait(100);
+        for (auto metric : w.mono->metrics)
+            QVERIFY(metric->text().endsWith("—"));
+        capture(w, "empty");
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(root)});
+        QDragEnterEvent enter({10, 10}, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&w, &enter);
+        QVERIFY(enter.isAccepted());
+        QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&w, &drop);
+        QVERIFY(drop.isAccepted());
+        QTimer driver;
+        int stage = 0, attempts = 0;
+        connect(&driver, &QTimer::timeout, &w, [&] {
+            auto dlg = dynamic_cast<ImportWizard *>(QApplication::activeModalWidget());
+            if (!dlg)
+                return;
+            if (++attempts > 260) {
+                dlg->reject();
+                return;
+            }
+            auto next = dlg->findChild<QPushButton *>("primary");
+            if (!next->isEnabled())
+                return;
+            auto page = dlg->findChild<QStackedWidget *>("importSteps")->currentIndex();
+            if (page != stage)
+                return;
+            if (page == 1) {
+                auto table = dlg->findChild<QTableWidget *>("mapping");
+                if (table->rowCount() != 2 || dlg->findChild<QTableWidget *>("details")->rowCount() != 15) {
+                    dlg->reject();
+                    return;
+                }
+                for (int i = 0; i < 2; i++)
+                    table->item(i, 3)->setText("front");
+                dlg->grab().save("p04-mapping.png");
+            }
+            ++stage;
+            next->click();
+        });
+        driver.start(50);
+        QTRY_COMPARE_WITH_TIMEOUT(w.mono->request.frames.size(), size_t(13), 20000);
+        driver.stop();
+        QCOMPARE(stage, 4);
+        QVERIFY(w.mono->catalog.at("active_channel") == "front");
+        QVERIFY(w.mono->set.runs.empty());
+        for (auto &f : w.mono->request.frames)
+            QCOMPARE(f.uv.size(), size_t(54));
+        QVERIFY(w.mono->sequence->text().contains("front"));
+        capture(w, "mono");
+        auto before = key(w.mono->request);
+        w.mono->edit(2);
+        QVERIFY(key(w.mono->request) != before);
+        w.mono->undoBtn->click();
+        QVERIFY(key(w.mono->request) == before);
+        w.mono->redoBtn->click();
+        QVERIFY(key(w.mono->request) != before);
+        w.mono->undoBtn->click();
+        auto file = fs::u8path((temp.path() + "/project.json").toStdString());
+        w.mono->save(file);
+        w.mono->replaceInput({}, {});
+        w.mono->open(file);
+        QVERIFY(w.mono->catalog.at("active_channel") == "front");
+        for (QString id : {"nav1", "nav2", "nav3", "lvi0", "lvi1", "lvi2", "lvi3"}) {
+            press(id);
+            QCOMPARE(w.findChild<QListWidget *>("records")->count(), 15);
+        }
+        w.findChild<QListWidget *>("records")->setCurrentRow(2);
+        capture(w, "lvi");
+        press("nav0");
+        QTimer::singleShot(50, &w, [] {
+            auto dlg = dynamic_cast<ImportWizard *>(QApplication::activeModalWidget());
+            if (!dlg)
+                return;
+            dlg->findChild<QPushButton *>("primary")->click();
+            dlg->reject();
+        });
+        w.importData({photos});
+        QVERIFY(key(w.mono->request) == before);
+        QVERIFY(w.mono->catalog.at("active_channel") == "front");
+        QTimer::singleShot(50, &w, [] {
+            auto dlg = dynamic_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dlg)
+                return;
+            dlg->findChild<QCheckBox *>()->click();
+            dlg->findChild<QPushButton *>()->click();
+            if (dlg->isVisible())
+                dlg->reject();
+        });
+        press("profiles");
+        QVERIFY(w.mono->advanced->isChecked());
+        QVERIFY(w.mono->manualCamera().at("parameters").at("fx") > 0);
+        QVERIFY(w.mono->set.runs.empty());
+    }
+    void video() {
+        if (QStandardPaths::findExecutable("ffmpeg").isEmpty() ||
+            QStandardPaths::findExecutable("ffprobe").isEmpty())
+            QSKIP("NO_FFMPEG");
+        QTemporaryDir tmp;
+        auto file = tmp.path() + "/片段.avi";
+        QCOMPARE(
+            QProcess::execute("ffmpeg", {"-v", "error", "-framerate", "5", "-start_number", "1", "-i",
+                                         photos + "/left%02d.jpg", "-frames:v", "3", "-c:v", "mjpeg", file}),
+            0);
+        Job job;
+        auto catalog = scanInputs({fs::u8path(file.toStdString())}, job);
+        extractVideo(catalog, tmp.path(), job);
+        auto &files = catalog.at("files");
+        QVERIFY2(files.size() == 4, files.dump().c_str());
+        for (int i = 0; i < 3; i++) {
+            auto &r = files.at(i + 1);
+            QVERIFY(r.at("stamp_ns").is_null());
+            QVERIFY(r.at("time_source") == "presentation");
+            QVERIFY(std::abs(std::stod(r.at("pts_seconds").get<string>()) - i * .2) < 1e-6);
+        }
+    }
+};
+QTEST_MAIN(ImportCheck)
+#include "P04_Import.moc"
