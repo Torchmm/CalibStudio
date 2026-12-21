@@ -4,7 +4,7 @@
 
 ## Windows x64
 
-实测 Windows 11、VS 2022 Community MSVC 14.44、C++17 Release /MD、CMake 4.3.3、vcpkg x64-windows 的 OpenCV 4.10.0、Ceres 2.2.0、Eigen 3.4.0、OpenSSL 3.4.1。Qt 6.8.3 MSVC2022_64，GoogleTest 1.15.2，nlohmann JSON 3.11.3。Debug /MDd 未验收。另装 Python 3.9+ 用于测试。使用已有 vcpkg 时将 VCPKG_ROOT 设为其根目录。本机已有 deps 和 vcpkg，无须重复下载。
+实测 Windows 11、VS 2022 Community MSVC 14.44、C++17 Release /MD、CMake 4.3.3、vcpkg x64-windows 的 OpenCV 4.10.0、Ceres 2.2.0、Eigen 3.4.0、OpenSSL 3.4.1。Qt 6.8.3 MSVC2022_64，GoogleTest 1.15.2，nlohmann JSON 3.11.3。Debug /MDd 未验收。另装 Python 3.9+ 用于测试。使用已有 vcpkg 时将 VCPKG_ROOT 设为其根目录。公开仓库不包含 deps。请按下方说明安装依赖。
 
 ```powershell
 $env:VCPKG_ROOT="$HOME/vcpkg"
@@ -23,7 +23,7 @@ python scripts/accept_mono.py --out runs/new-region --region-baseline runs/new-a
 ./scripts/package_windows.ps1 -Out dist/new-build
 ```
 
-二进制在 build/win-release/bin。Qt 运行依赖由 windeployqt 复制，原生平台 qwindows，测试用 qoffscreen。Windows 原生截图用 build/win-release 作工作目录执行 bin/mono_ui_tests.exe -platform windows。测试目录里生成的离屏截图可能缺少系统中文字体，验收截图见 docs/mono/screens。可在配置时附加 -DWITH_GUI=OFF 仅构建核心与命令行。更换依赖使用新的构建目录。输出目录必须不存在。
+二进制在 build/win-release/bin。Qt 运行依赖由 windeployqt 复制，原生平台 qwindows，测试用 qoffscreen。Windows 原生截图用 build/win-release 作工作目录执行 bin/mono_ui_tests.exe -platform windows。测试目录里生成的离屏截图可能缺少系统中文字体，验收截图保留在本地交付包。可在配置时附加 -DWITH_GUI=OFF 仅构建核心与命令行。更换依赖使用新的构建目录。输出目录必须不存在。
 
 ## Ubuntu 22.04 预设（未实测）
 

@@ -133,6 +133,50 @@ class Check : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(!w.busy, 60000);
         QVERIFY(!w.finalBtn->isEnabled());
         QVERIFY(!region->text().contains("未打开"));
+        auto versions = w.findChild<QPushButton *>("versions");
+        QVERIFY(versions && versions->isEnabled());
+        auto archive = fs::u8path(tmp.path().toStdString()) / "history.json";
+        w.save(archive);
+        auto project = J::parse(bytes(archive));
+        QCOMPARE(int(project.at("history").size()), 2);
+        w.open(archive);
+        auto bad = fs::u8path(tmp.path().toStdString()) / "broken.json";
+        project["history"][0]["runs"]["eucm"]["doc"]["parameters"]["fx"] = 42;
+        writeFile(bad, project.dump());
+        QVERIFY_EXCEPTION_THROWN(w.open(bad), std::exception);
+        QVERIFY(!w.finalBtn->isEnabled());
+        bool chosen = false;
+        QTimer::singleShot(120, [&] {
+            auto modal = QApplication::activeModalWidget();
+            if (!modal)
+                return;
+            modal->grab().save("versions.png");
+            auto table = modal->findChild<QTableWidget *>("versionTable");
+            auto restore = modal->findChild<QPushButton *>("restoreVersion");
+            if (table && restore) {
+                for (int i = 0; i < table->rowCount(); i++) {
+                    if (table->item(i, 0)->text() == "1" && table->item(i, 1)->text() == "double_sphere") {
+                        table->selectRow(i);
+                        chosen = restore->isEnabled();
+                        if (chosen) {
+                            restore->click();
+                            return;
+                        }
+                    }
+                }
+            }
+            modal->close();
+        });
+        versions->click();
+        QVERIFY(chosen);
+        QCOMPARE(w.id(), string("double_sphere"));
+        QVERIFY(w.valid() && w.set.finalModel.empty());
+        QVERIFY(!w.finalBtn->isEnabled());
+        w.import(path, {});
+        w.cancelBtn->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!w.busy, 60000);
+        QVERIFY(versions->isEnabled());
+        QVERIFY(!w.A.runs.empty());
         for (auto b : w.findChildren<QPushButton *>())
             if (b->text() == "回滚 A")
                 b->click();

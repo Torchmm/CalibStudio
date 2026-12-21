@@ -309,12 +309,16 @@ Workspace::Workspace() {
         request = {};
         set = {};
         A = {};
+        reference = {};
+        history.clear();
         undo.clear();
         preview.reset();
         selected.clear();
         refresh();
     });
     button(bar, "可信度", [this] { guard([this] { checks(); }); });
+    versions = button(bar, "版本", [this] { guard([this] { showVersions(); }); });
+    versions->setObjectName("versions");
     button(bar, "保存 A", [this] {
         if (valid()) {
             A = set;
@@ -713,6 +717,8 @@ void Workspace::refresh() {
     for (auto w : {static_cast<QWidget *>(mainSplit), static_cast<QWidget *>(cols)})
         w->setEnabled(!busy);
     cancelBtn->setEnabled(busy);
+    versions->setEnabled(!history.empty() && !busy);
+    versions->setText(QString("版本 · %1").arg(history.size()));
     runBtn->setEnabled(have && !busy);
     allBtn->setEnabled(have && !busy && !advanced->isChecked());
     exportBtn->setEnabled(ok && !busy && !advanced->isChecked());
@@ -1039,7 +1045,7 @@ void Workspace::draw(bool fit) {
         canvas->fit();
     canvas->viewport()->update();
 }
-void Workspace::work(std::function<void(Request &, RunSet &, Job &)> operation) {
+void Workspace::work(std::function<void(Request &, RunSet &, Job &)> operation, Action action) {
     if (busy)
         return;
     busy = true;
@@ -1060,11 +1066,21 @@ void Workspace::work(std::function<void(Request &, RunSet &, Job &)> operation) 
             Qt::QueuedConnection);
     };
     disconnect(&watcher, nullptr, this, nullptr);
-    connect(&watcher, &QFutureWatcher<void>::finished, this, [this, result, failure, token] {
+    connect(&watcher, &QFutureWatcher<void>::finished, this, [this, result, failure, token, action] {
         busy = false;
         if (!token->cancel && failure->isEmpty()) {
             request = std::move(result->first);
             set = std::move(result->second);
+            if (action == Action::Import) {
+                history.clear();
+                reference = {};
+                A = {};
+                undo.clear();
+                icons.clear();
+            }
+            if (action == Action::Solve && std::any_of(set.runs.begin(), set.runs.end(),
+                                                       [](const auto &entry) { return entry.second.ok(); }))
+                history.push_back({request, set});
         }
         refresh();
         if (token->cancel)
@@ -1085,16 +1101,15 @@ void Workspace::work(std::function<void(Request &, RunSet &, Job &)> operation) 
     }));
 }
 void Workspace::import(fs::path root, vector<fs::path> files) {
-    undo.clear();
-    A = {};
-    icons.clear();
-    work([root, files](Request &r, RunSet &s, Job &j) {
-        r.root = root;
-        r.measurement = {};
-        r.options = J::object();
-        detect(r, j, files);
-        s = {};
-    });
+    work(
+        [root, files](Request &r, RunSet &s, Job &j) {
+            r.root = root;
+            r.measurement = {};
+            r.options = J::object();
+            detect(r, j, files);
+            s = {};
+        },
+        Action::Import);
 }
 void Workspace::start(bool all, bool final) {
     if (final && !freshHoldout()) {
@@ -1127,23 +1142,25 @@ void Workspace::start(bool all, bool final) {
         opts["locks"] = locks;
     }
     bool recheck = needsDetection(request);
-    work([=](Request &r, RunSet &s, Job &j) {
-        if (final) {
-            validateFinal(s, r, currentId, j);
-            return;
-        }
-        r.options = opts;
-        bool changed = recheck;
-        for (auto &f : r.frames) {
-            auto file = r.root / fs::u8path(f.path);
-            j.check();
-            if (f.reason == "source changed" || digest(bytes(file)) != f.hash)
-                changed = true;
-        }
-        if (changed)
-            redetect(r, j);
-        s = calibrate(r, all ? models : vector<string>{currentId}, "", j);
-    });
+    work(
+        [=](Request &r, RunSet &s, Job &j) {
+            if (final) {
+                validateFinal(s, r, currentId, j);
+                return;
+            }
+            r.options = opts;
+            bool changed = recheck;
+            for (auto &f : r.frames) {
+                auto file = r.root / fs::u8path(f.path);
+                j.check();
+                if (f.reason == "source changed" || digest(bytes(file)) != f.hash)
+                    changed = true;
+            }
+            if (changed)
+                redetect(r, j);
+            s = calibrate(r, all ? models : vector<string>{currentId}, "", j);
+        },
+        Action::Solve);
 }
 void Workspace::edit(int action) {
     auto r = request;
@@ -1191,12 +1208,110 @@ void Workspace::edit(int action) {
     request = r;
     refresh();
 }
+void Workspace::showVersions() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("工程版本");
+    auto layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel("每次成功标定与最终复核各保存一个版本。恢复版本不会重置留出集使用记录。"));
+    auto table = new QTableWidget(0, 8);
+    table->setObjectName("versionTable");
+    table->setHorizontalHeaderLabels(
+        {"版本", "模型", "状态", "拟合帧", "拟合 RMS", "选模 RMS", "留出 RMS", "运行 ID"});
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->verticalHeader()->hide();
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    vector<std::pair<size_t, string>> rows;
+    int preferred = -1;
+    for (size_t i = history.size(); i > 0; --i) {
+        auto &v = history[i - 1];
+        for (auto &[name, run] : v.results.runs) {
+            if (!run.ok())
+                continue;
+            auto &d = run.doc;
+            int row = table->rowCount();
+            bool fresh = key(v.input) == v.results.fingerprint;
+            QStringList values = {QString::number(i),
+                                  q(name),
+                                  fresh ? q(d.at("status")) : "已过期",
+                                  QString::number(d.at("split").at("fit").size()),
+                                  value(d.at("fit").at("rms_px"), 5),
+                                  value(d.at("select").at("rms_px"), 5),
+                                  value(d.at("holdout").at("rms_px"), 5),
+                                  q(v.results.id)};
+            table->insertRow(row);
+            rows.emplace_back(i - 1, name);
+            for (int c = 0; c < values.size(); c++) {
+                auto item = new QTableWidgetItem(values[c]);
+                if (!fresh)
+                    item->setFlags(Qt::NoItemFlags);
+                else if (c == 0 || c == 1)
+                    item->setForeground(teal);
+                table->setItem(row, c, item);
+            }
+            if (fresh && preferred < 0 && name == id())
+                preferred = row;
+        }
+    }
+    layout->addWidget(table);
+    auto buttons = row(layout);
+    auto hint = new QLabel("误差单位 px　·　— 表示无评分");
+    buttons->addWidget(hint, 1);
+    auto apply = [&](bool pin) {
+        if (table->selectedItems().empty())
+            return;
+        const auto &[index, name] = rows.at(table->currentRow());
+        const auto &version = history.at(index);
+        try {
+            Job check;
+            checkFiles(version.input, check);
+            if (key(version.input) != version.results.fingerprint)
+                throw std::runtime_error("历史输入已变化，不能恢复");
+        } catch (const std::exception &e) {
+            hint->setText(q(e.what()));
+            return;
+        }
+        if (pin) {
+            reference = version.input;
+            A = version.results;
+        } else {
+            request = version.input;
+            set = version.results;
+            undo.clear();
+        }
+        {
+            QSignalBlocker blockModel(model), blockEdit(advanced);
+            advanced->setChecked(false);
+            model->setCurrentIndex(int(std::find(models.begin(), models.end(), name) - models.begin()));
+        }
+        dialog.accept();
+        refresh();
+    };
+    auto pin = button(buttons, "设为对照 A", [&] { apply(true); });
+    auto restoreBtn = button(buttons, "恢复版本", [&] { apply(false); });
+    restoreBtn->setObjectName("restoreVersion");
+    button(buttons, "关闭", [&] { dialog.reject(); });
+    auto enable = [&] {
+        pin->setEnabled(!table->selectedItems().empty());
+        restoreBtn->setEnabled(pin->isEnabled());
+    };
+    connect(table, &QTableWidget::itemSelectionChanged, &dialog, enable);
+    if (preferred >= 0)
+        table->selectRow(preferred);
+    enable();
+    dialog.resize(890, 400);
+    dialog.exec();
+}
 void Workspace::save(fs::path file) {
     if (fs::exists(file))
         throw std::runtime_error("请另存为新文件");
     auto base = fs::absolute(file).parent_path();
     auto j = projectData(request, set, base);
     j["reviewed"] = reviewed;
+    j["history"] = J::array();
+    for (auto &version : history)
+        j["history"].push_back(projectData(version.input, version.results, base));
     if (!A.runs.empty())
         j["A"] = projectData(reference, A, base);
     QSaveFile out(q(file.u8string()));
@@ -1212,8 +1327,24 @@ void Workspace::open(fs::path file) {
     restore(j, r, s, base);
     if (j.contains("A"))
         restore(j.at("A"), ref, a, base);
+    vector<Version> loaded;
+    auto used = reviewed;
     for (auto hash : j.value("reviewed", vector<string>{}))
-        reviewed.insert(hash);
+        used.insert(hash);
+    if (j.contains("history")) {
+        if (!j.at("history").is_array())
+            throw std::invalid_argument("invalid version list");
+        for (auto &entry : j.at("history")) {
+            auto &v = loaded.emplace_back();
+            restore(entry, v.input, v.results, base);
+            if (!v.results.finalModel.empty())
+                for (auto &f : v.input.frames)
+                    if (f.split == "holdout" && f.enabled)
+                        used.insert(f.hash);
+        }
+    }
+    history = std::move(loaded);
+    reviewed = std::move(used);
     request = r;
     set = s;
     A = a;

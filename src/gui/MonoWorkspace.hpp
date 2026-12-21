@@ -46,6 +46,14 @@ class Workspace : public QMainWindow {
   public:
     Request request, reference;
     RunSet set, A;
+    struct Version {
+        Request input;
+        RunSet results;
+    };
+    vector<Version> history;
+    QPushButton *versions;
+    void showVersions();
+    enum class Action { Other, Import, Solve };
     bool busy = false, dirty = false;
     std::set<string> reviewed;
     bool freshHoldout() const;
@@ -92,7 +100,7 @@ class Workspace : public QMainWindow {
     void worst();
     void import(fs::path, vector<fs::path>);
     void start(bool, bool final = false);
-    void work(std::function<void(Request &, RunSet &, Job &)>);
+    void work(std::function<void(Request &, RunSet &, Job &)>, Action action = Action::Other);
     void edit(int);
     void save(fs::path);
     void open(fs::path);
