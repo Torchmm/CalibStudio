@@ -3,6 +3,7 @@
 #include "DependencyGraph.hpp"
 #include <algorithm>
 
+#include "io/PublishDirectory.hpp"
 namespace studio {
 using namespace mono;
 namespace {
@@ -211,7 +212,7 @@ J publishRun(const fs::path &project, const Request &input, const RunSet &result
         job.check();
         if (fs::exists(output))
             throw std::runtime_error("output already exists");
-        fs::rename(tmp, output);
+        publishDirectory(tmp, output, job);
         // From here on the directory is immutable, even if the transaction fails.
         indexRun(dir, hash, result.id, checked.hash, checked.state);
         return {{"run_id", result.id}, {"state", checked.state}, {"path", output.generic_u8string()}};

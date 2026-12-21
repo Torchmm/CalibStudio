@@ -1,4 +1,4 @@
-# CalibStudio 2.0 工程操作（P01–P04）
+# CalibStudio 2.0 工程操作（P01–P06）
 
 此构建面向已有单目工程，原生求解仍支持针孔、鱼眼、DS、EUCM 四种模型。应用内的「工程」菜单可查看依赖版本、复制迁移、检查来源和归档。原有「打开」支持 V1 单目文件和迁移生成的 V2 project.json。「保存」继续写入新的 V1 单目快照。完整多传感器工作台尚在开发。
 
@@ -76,3 +76,37 @@ Windows 构建另外需要 vcpkg 的 sqlite3，Ubuntu 需要 libsqlite3-dev。�
 ```
 
 检查阶段不写工程。images 表示选中张数，skipped 为有问题的文件数。其他通道或尺寸仍可在数据清单查看，不混入这次单目求解。
+
+## P05 坐标与时钟换算
+
+在「工程 → 坐标与时钟换算」打开 transform.example.json，可改选参考坐标系、复制或导出派生结果。也可执行 `calib_cli transform --config transform.example.json`。示例是数学测试输入。此工具只处理给定变换和已知时差，不能从中估计外参、验证同步或证明装机精度。它不会写入标定工程。
+
+- transforms 中的 to、from_id 明确目标和来源。matrix 为 4 × 4 行主序矩阵，左乘列向量。也可用 xyzw 四元数和 translation 三元组代替矩阵。unit 支持 m、cm、mm，输出单位 m。points 中 xyz_m 始终为米。相机光学坐标为右、下、前，请先按驱动实际轴定义录入变换。图不连通、环不一致、非单位四元数与反射矩阵会报错。
+- 时刻和时差使用有符号十进制字符串，单位 ns。clock_ref 是参考 IMU。clocks 按 clock 与 segment 区分，anchor_ns 为漂移基准，source 和 uncertainty_ns 记录依据与不确定度。first_ns、last_ns 可限制原始输入范围。粗对时 epoch_offset_ns、驱动补偿 driver_ns 默认为零，residual_ns 为额外修正。参考钟各修正必须为零。
+- 样本保留 raw_ns、trigger_ns、driver_stamp_ns 和 host_ns。禁止用主机接收时或视频展示时替代设备采集时。已做驱动补偿时同时输入原始和驱动时刻，并核对两者之差。total_ns 相对原始时刻，downstream_ns 相对已提供的驱动时刻，二者不能叠加。已转换到参考钟的样本标记 compensated 后禁止再次输入。
+- meaning 取 instant、start、mid、end。曝光开始和结束需要 exposure_ns，按半时长加或减至中点，半纳秒向远离零取整。已经做过中点修正时使用 mid 和 midpoint_applied。漂移先按窗口验证，只有 drift_verified 为真才允许非零 drift_ppm，分辨率 0.001 ppm，范围 ±10000 ppm。参考时刻等于原始时刻加中点修正、粗对时、驱动补偿、剩余时差和基于中点的漂移量。逆换算仅接受唯一且精确的目标时钟整数刻度。
+- 采集重启、原始时刻回跳或触发重新编号需分段。不同设备分别定义时钟，这一版不自动共享修正。point_times 中 scan_ns 加有符号 offset_ns 得到同一设备时钟的点时刻。
+
+## P06 靶标编辑、检测与打印
+
+从「工程 → 靶标编辑、检测与打印」进入。可打开 target.example.json 生成 AprilGrid，或者打开 checkerboard.example.json 检测原有 data/sample 照片。「检测当前图像」使用进入编辑器时选中的单目图像，亦可另选文件。编辑器对当前照片单独检查，不修改工程的棋盘角点和标定模型。模板和打印文件须写到新路径。
+
+|类型|行列定义|feature_mm|附加参数|
+|---|---|---|---|
+|checkerboard|内角点|格长|无|
+|aprilgrid|标签|黑框外边长|36h11、25h9 或 16h5，起始 ID 与净间隙|
+|charuco|方格|格长|4x4_250 或 5x5_1000，起始 ID 与码边长 marker_mm|
+|circles|圆心|相邻中心距|圆直径 marker_mm|
+|asymmetric_circles|圆心|相邻行距，同一行中心距为其两倍|圆直径 marker_mm|
+
+坐标从图案左上起算，向右为 X 正向，向下为 Y 正向。圆点板从第一个圆心起算。白边不计入点坐标。AprilGrid 标签按行递增，角点顺序为标签自身左上、右上、右下、左下。净间隙 gap_mm 与 gap_ratio 二选一，后者在读入时乘黑框边长，保存统一为 mm。所有模板只接受连续 ID。
+
+打印选择「实际尺寸 PDF」，打印机设置 100% 且关闭自动适应页面。检查纸张能容纳整页。用量具核对 50 mm 比例尺，并在 X、Y 两向跨多个特征测量后取单位长度。若各向缩放明显不一致，请重新印制。输入实测特征长度 measured_feature_mm 和 measurement_source 以修正观测点坐标。板厚 thickness_mm 与相对于板参考面的有符号图案面偏置 face_offset_mm 单独填写，不随打印比例缩放。
+
+```powershell
+./CalibStudio.exe --print-target target.example.json board.pdf
+./calib_cli.exe target --config target.example.json --output layout
+./calib_cli.exe target --config checkerboard.example.json --output check --image left01.jpg
+```
+
+layout.json 记录标称图案范围（含白边）。board.png 是无编号底图，numbered.png 是编号示意图。输入照片时还会生成 overlay.png 和 observation.json，其中含每点原始像素、板坐标（米）、图像与模板指纹、占图比例、平面单应残差以及未通过原因。命令执行成功只表示已生成检查报告，请核对 detected、reason 与 usable_for_rig。无编号图案的点序缺少独立方向证据，不能直接进入外参。编码板也必须核对方向、几何一致性与实测尺寸。单应残差仅作筛查，强畸变镜头可能需要模型相关的后续复核。

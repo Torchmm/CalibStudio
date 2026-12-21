@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "board_id": "sample-9x6",
+  "kind": "checkerboard",
+  "cols": 9,
+  "rows": 6,
+  "feature_mm": 30,
+  "border_mm": 12
+}

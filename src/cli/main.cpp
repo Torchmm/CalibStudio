@@ -5,6 +5,8 @@
 #include "storage/DependencyGraph.hpp"
 #include "storage/RunStore.hpp"
 #include "streams/ImageSource.hpp"
+#include "app/TransformService.hpp"
+#include "target/TargetRegistry.hpp"
 #include <csignal>
 using namespace mono;
 static Job job;
@@ -37,6 +39,8 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli target --config TARGET.json --output NEW_DIR [--image PHOTO]\n"
+               "calib_cli transform --config TRANSFORM.json\n"
                "calib_cli recover --project PROJECT.json\n"
                "calib_cli mono --project PROJECT.json --model ID|all [--dry-run]\n"
                "calib_cli mono --images DIR [--config JSON] --board 9x6 --square-mm 30 --model "
@@ -49,6 +53,23 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "target") {
+            if ((args.size() != 6 && args.size() != 8) || args[2] != "--config" || args[4] != "--output" ||
+                (args.size() == 8 && args[6] != "--image"))
+                throw std::invalid_argument("target --config TARGET.json --output NEW_DIR [--image PHOTO]");
+            auto spec = studio::Target::parse(J::parse(bytes(fs::u8path(args[3]))));
+            std::cout << studio::exportTarget(spec, fs::u8path(args[5]),
+                                              args.size() == 8 ? fs::u8path(args[7]) : fs::path{})
+                             .dump()
+                      << std::endl;
+            return 0;
+        }
+        if (args[1] == "transform") {
+            if (args.size() != 4 || args[2] != "--config")
+                throw std::invalid_argument("transform --config TRANSFORM.json");
+            std::cout << studio::deriveTransforms(J::parse(bytes(fs::u8path(args[3])))).dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "import") {
             if ((args.size() != 6 && args.size() != 7) || args[2] != "--config" || args[4] != "--project" ||
                 (args.size() == 7 && args[6] != "--dry-run"))

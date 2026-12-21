@@ -1,6 +1,8 @@
 #include "gui/MainWindow.hpp"
 #include "gui/ImportWizard.hpp"
 #include <QtTest>
+#include "gui/TransformDialog.hpp"
+#include "gui/TargetEditor.hpp"
 using namespace studio;
 
 class ImportCheck : public QObject {
@@ -17,10 +19,61 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void targets() {
+        MainWindow w;
+        TargetEditor dlg(&w, photos + "/left01.jpg");
+        dlg.show();
+        QTest::qWait(50);
+        auto type = dlg.findChild<QComboBox *>("patternType");
+        auto state = dlg.findChild<QLabel *>("boardStatus");
+        type->setCurrentIndex(1);
+        auto april = dlg.specification();
+        QCOMPARE(april.kind, string("aprilgrid"));
+        type->setCurrentIndex(2);
+        dlg.load(april);
+        QVERIFY(april.config() == dlg.specification().config());
+        capture(dlg, "target");
+        QVERIFY(!dlg.specification().measured);
+        QTemporaryDir tmp;
+        auto file = tmp.path() + "/board.pdf";
+        dlg.writePDF(april, file);
+        QFile pdf(file);
+        QVERIFY(pdf.open(QIODevice::ReadOnly));
+        QVERIFY(pdf.read(5) == "%PDF-");
+        QVERIFY_EXCEPTION_THROWN(dlg.writePDF(april, file), std::runtime_error);
         if (!QFile::exists(photos + "/left01.jpg"))
             QSKIP("BLOCKED_REAL_DATA");
+        type->setCurrentIndex(0);
+        dlg.findChild<QPushButton *>("primary")->click();
+        QVERIFY2(state->text().contains("54 个观测点"), qPrintable(state->text()));
+        QVERIFY(state->text().contains("禁止用于外参"));
+        capture(dlg, "target-photo");
+    }
+    void transforms() {
+        MainWindow w;
+        TransformDialog dlg(&w);
+        auto input = dlg.findChild<QPlainTextEdit *>("transformInput");
+        auto result = dlg.findChild<QPlainTextEdit *>("transformResult");
+        auto reference = dlg.findChild<QComboBox *>("referenceFrame");
+        auto run = dlg.findChild<QPushButton *>("primary");
+        QVERIFY(result->toPlainText().isEmpty());
+        input->setPlainText(
+            R"({"schema_version":2,"reference_frame":"I","transforms":[{"to":"I","from_id":"C","unit":"mm","translation":[50,0,0],"xyzw":[0,0,0,1]}]})");
+        run->click();
+        QCOMPARE(reference->count(), 2);
+        auto output = [&] { return J::parse(result->toPlainText().toStdString()); };
+        QCOMPARE(output()["frames"]["C"]["translation"][0].get<double>(), .05);
+        reference->setCurrentText("C");
+        QCOMPARE(output()["frames"]["I"]["translation"][0].get<double>(), -.05);
+        input->setPlainText("{}");
+        run->click();
+        QVERIFY(result->toPlainText().isEmpty());
+        QVERIFY(w.mono->set.runs.empty());
     }
     void desktop() {
+        if (!QFile::exists(photos + "/left01.jpg"))
+            QSKIP("BLOCKED_REAL_DATA");
         QTemporaryDir temp;
         QVERIFY(temp.isValid());
         auto root = temp.path() + "/cam2";
@@ -140,6 +193,8 @@ class ImportCheck : public QObject {
         QVERIFY(w.mono->set.runs.empty());
     }
     void video() {
+        if (!QFile::exists(photos + "/left01.jpg"))
+            QSKIP("BLOCKED_REAL_DATA");
         if (QStandardPaths::findExecutable("ffmpeg").isEmpty() ||
             QStandardPaths::findExecutable("ffprobe").isEmpty())
             QSKIP("NO_FFMPEG");

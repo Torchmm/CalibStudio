@@ -11,6 +11,8 @@
 |storage / io|src/io/ProjectStore.cpp 读写原始单目快照，src/storage/ProjectStore.cpp 负责迁移，src/io/ResultIO.cpp 导出|calib_cli migrate --project old.json --output new-dir，T09_Roundtrip|
 |gui / streams|src/gui/MainWindow.cpp、ImportWizard.cpp、VideoSource.cpp、src/streams/ImageSource.cpp 负责四导航、导入、提帧和索引|P04_cli、P04_ui，操作见 PROJECTS.md|
 |gui|src/gui/main.cpp、MonoWorkspace.cpp，工程菜单提供版本查询、复制迁移、来源检查、归档、预检和重跑|T10_Workspace 和 P01_desktop|
+|core / time|src/core/FrameGraph.cpp 管理刚体关系，src/time/ClockMap.cpp 处理整数时钟，src/app/TransformService.cpp 供两个入口调用|工程 → 坐标与时钟换算，calib_cli transform，P05_Math、P05_cli 和 P05_ui|
+|target / gui|src/target/TargetRegistry.cpp 处理模板和输出，AprilGrid.cpp 负责观测，src/gui/TargetEditor.cpp 提供编辑、打印和检测|工程 → 靶标编辑、检测与打印，calib_cli target，P06_Target、P06_cli、P06_ui|
 |数据与交接|data/sample 13 张、data/wide 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
 |原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
 

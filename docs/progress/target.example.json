@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "board_id": "grid-01",
+  "kind": "aprilgrid",
+  "cols": 5,
+  "rows": 4,
+  "feature_mm": 25,
+  "gap_mm": 7.5,
+  "first_id": 0,
+  "dictionary": "36h11",
+  "border_mm": 12,
+  "thickness_mm": 0,
+  "face_offset_mm": 0
+}

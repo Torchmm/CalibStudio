@@ -1,5 +1,6 @@
 #include "core/CalibrationService.hpp"
 #include <Eigen/Geometry>
+#include "io/PublishDirectory.hpp"
 namespace mono {
 void writeFile(fs::path path, string s) {
     std::ofstream file(path, std::ios::binary);
@@ -265,7 +266,7 @@ void publish(const RunSet &set, const Request &r, fs::path out, Job &job, bool i
         writeFile(tmp / "detection.csv", det.str());
         writeFile(tmp / "comparison.csv", cmp.str());
         job.check();
-        fs::rename(tmp, out);
+        publishDirectory(tmp, out, job);
     } catch (...) {
         std::error_code ec;
         fs::remove_all(tmp, ec);

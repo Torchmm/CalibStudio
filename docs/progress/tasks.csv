@@ -3,8 +3,8 @@ P01,基线与构建,,verified,src/app/Capabilities.cpp src/storage/ProjectStore.
 P02,工程仓库,P01,implemented,src/storage/ProjectStore.cpp src/storage/DependencyGraph.cpp src/target/Checkerboard.cpp,P02_cli P02_cache P02_runs T10_Workspace,docs/progress/P02-REAL.md build/v2-p02-runs.log build/v2-p02-crash.log,尚缺真实多相机版本切换和物理断电验证,P03 统一作业服务
 P03,统一作业服务,P01 P02,implemented,src/jobs/RunQueue.cpp src/app/CalibrationService.cpp src/storage/RunStore.cpp,P03_Queue P02_runs T10_Workspace,build/v2-p03-check.log build/v2-p03-full.log docs/progress/P03-REAL.md,当前仅接入单目，Debug 与 Linux 未复测,P04 桌面外壳和导入
 P04,桌面外壳和导入,P03,implemented,src/gui/MainWindow.cpp src/gui/ImportWizard.cpp src/gui/VideoSource.cpp src/streams/ImageSource.cpp,P04_cli P04_ui,docs/progress/P04-REAL.md build/v2-p04-full.log,待实机视频元数据与多设备映射验收，联合求解另列阶段,P05 坐标与时间库
-P05,坐标与时间库,P01,todo,,,,,"核对 core/FrameGraph.cpp, time/ClockMap.cpp"
-P06,靶标编辑器和检测,P04 P05,todo,,,,,"核对 target/TargetRegistry.cpp, target/AprilGrid.cpp, gui/TargetEditor.cpp"
+P05,坐标与时间库,P01,verified,src/core/FrameGraph.cpp src/time/ClockMap.cpp src/app/TransformService.cpp src/gui/TransformDialog.cpp,P05_Math P05_cli P05_ui,build/v2-p05-final.log docs/progress/transform.example.json,,P06 靶标编辑器和检测
+P06,靶标编辑器和检测,P04 P05,implemented,src/target/TargetRegistry.cpp src/target/AprilGrid.cpp src/gui/TargetEditor.cpp,P06_Target P06_cli P06_ui,docs/progress/P06-REAL.md build/v2-p06-full.log,待实体打印量测及编码板与圆点实拍，未完成无编号板时序消歧,M01 同步组与板姿态
 T01,创建可构建工程和不可变数据契约,P01 P03,implemented,src/core/Types.hpp,T01_State,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
 T02,先实现四个模型的几何与测试,T01,implemented,src/models/CameraModel.hpp,T02_Models,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
 T03,导入真实图片、角点检测和分组,T02,implemented,src/target/Checkerboard.cpp,T03_Detect,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项

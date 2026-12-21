@@ -4,6 +4,7 @@
 #include "RunStore.hpp"
 #include "core/CalibrationService.hpp"
 
+#include "io/PublishDirectory.hpp"
 namespace studio {
 using namespace mono;
 
@@ -195,7 +196,7 @@ static J publishSnapshot(const fs::path &out, J data, const string &raw, const f
                        {"mono_sha256", checksum}};
         if (fs::exists(out))
             throw std::runtime_error("destination exists");
-        fs::rename(temp, out);
+        publishDirectory(temp, out, job);
         return v2Receipt;
     } catch (...) {
         std::error_code ec;

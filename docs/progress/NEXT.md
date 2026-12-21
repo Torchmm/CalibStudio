@@ -38,3 +38,16 @@
 - ctest --preset win-release -L '^P04$' --no-tests=error --output-on-failure --output-log build/v2-p04-check.log 为 2/2。去掉过滤条件，全量日志 build/v2-p04-full.log 为 21/21，0 失败、0 跳过。
 - 体验包 dist/CalibStudio-2.0-P04-win64.zip，示例 runs/v2-p04-example/lab/project.json。包内 CLI 实拍复算、归档和解压启动见 P04-REAL.md。操作及限制见 PROJECTS.md。
 - 下一步复测 P04，按 P05 实现坐标与时间库。时间未知的帧不能由展示时间或帧率生成同步观测。P04 状态为 implemented，实机同步、曝光和多设备换档案仍需后续验收。
+
+## P05 坐标与时间库
+
+- 从 eea51ab 续做。基线 ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-resume-p04.log 为 20 通过、1 失败、0 跳过。T09 在 Windows 重命名时遇到访问拒绝，重复运行第二次复现。持有子文件可复现错误 5，关闭句柄后成功。发布目录现在只对 Windows 临时访问冲突限时重试，保留取消和拒绝覆盖。未确定最初占用进程。加受控占用测试后 -R T09_Roundtrip --repeat until-fail:4 连续通过，见 build/v2-p05-t09-fixed.log。
+- P05_cli 在原程序上拒绝 transform，现从 frame_time_cases.json 只读输入并在进程外断言结果。新增 CTest 条件防止增量构建枚举到文件但实际 GTest 执行 0 项。直接运行 build/win-release/bin/mono_tests.exe --gtest_filter=P05.* 确认 6 个数学用例执行并通过。
+- cmake --build --preset win-release --parallel 1 -- /nr:false。ctest --preset win-release -L '^P05$' --no-tests=error --output-on-failure --output-log build/v2-p05-final.log 为 3/3。去掉标签筛选，build/v2-p05-full.log 为 24 通过、0 失败、0 跳过。P05 验收仅涵盖几何和时间映射，未估计实机时差，E02–E06 没有新增通过记录。下一项 P06。
+
+## P06 靶标编辑和观测检查
+
+- P05 提交 83ac471 后，旧 CLI 不识别 target。实现模板、五种图案、实际尺寸打印和检测。OpenCV 最低 4.7，需 objdetect 和 features2d。新增测试源时先 cmake --preset win-release，随后 cmake --build --preset win-release --parallel 1 -- /nr:false。
+- ctest --preset win-release -L '^P06$' --no-tests=error --output-on-failure --output-log build/v2-p06-final.log 为 3/3，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-p06-full.log 为 27 通过、0 失败、0 跳过。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-P06-win64。python scripts/accept_mono.py --cli dist/CalibStudio-2.0-P06-win64/calib_cli.exe --out runs/v2-p06-packaged。VCPKG_ROOT 预设到本机 vcpkg，复跑另取新输出目录。发行包及数据边界见 P06-REAL.md。
+- 下一条命令 ctest --preset win-release -L '^P06$' --no-tests=error --output-on-failure。继续 M01。现有单目图像没有真实同步标识，不允许按文件名拼成立体对。实拍和硬件缺口见 tasks.csv 与 acceptance.csv。

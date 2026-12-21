@@ -152,3 +152,30 @@ TEST(T09, FitDiagnostics) {
     EXPECT_EQ(run.doc["fit"]["points"], 1188);
     EXPECT_EQ(run.doc["holdout"]["points"], 0);
 }
+
+#ifdef _WIN32
+#include "io/PublishDirectory.hpp"
+#include <future>
+TEST(T09, PublishAfterReaderReleasesTemporaryOutput) {
+    auto dir = fs::u8path("占用" + std::to_string(cv::getTickCount()));
+    auto tmp = dir;
+    tmp += ".tmp";
+    ASSERT_TRUE(fs::create_directory(tmp));
+    writeFile(tmp / "run.json", "original");
+    std::ifstream reader(tmp / "run.json");
+    ASSERT_TRUE(reader);
+    std::error_code ec;
+    fs::rename(tmp, dir, ec);
+    ASSERT_EQ(ec.value(), 5);
+    Job job;
+    auto release = std::async(std::launch::async, [&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(60));
+        reader.close();
+    });
+    publishDirectory(tmp, dir, job);
+    release.get();
+    EXPECT_EQ(bytes(dir / "run.json"), "original");
+    EXPECT_THROW(publishDirectory(tmp, dir, job), std::runtime_error);
+    fs::remove_all(dir);
+}
+#endif

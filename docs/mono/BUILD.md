@@ -2,7 +2,7 @@
 
 在源码根目录执行。生产程序不需要 handoff、网络、照片集或 Python。测试从 handoff/CalibStudio_Mono_Codex_v1.0/fixtures 读取数学样例，测试数据与生产目标分离。
 
-V2 还需要 SQLite 开发库，桌面使用 Qt Widgets、Concurrent 和 Test。视频提帧测试需要 PATH 中的 ffmpeg 与 ffprobe。用 `ctest --preset win-release -L '^P04$' --no-tests=error --output-on-failure` 检查混合导入与桌面交互。数据准备及导入说明见 [工程与导入](../progress/PROJECTS.md)。
+V2 需要 OpenCV ≥4.7（包含 features2d、objdetect 和 ArUco 接口）与 SQLite 开发库，桌面使用 Qt Widgets、Concurrent 和 Test。视频提帧测试需要 PATH 中的 ffmpeg 与 ffprobe。用 `ctest --preset win-release -L '^P04$' --no-tests=error --output-on-failure` 检查混合导入与桌面交互。数据准备及导入说明见 [工程与导入](../progress/PROJECTS.md)。
 
 ## Windows x64
 
@@ -29,7 +29,7 @@ python scripts/accept_mono.py --out runs/new-region --region-baseline runs/new-a
 
 ## Ubuntu 22.04 预设（未实测）
 
-安装 CMake ≥3.22、Ninja、g++、libopencv-dev、libeigen3-dev、libssl-dev、libsqlite3-dev、nlohmann-json3-dev、libgtest-dev，另提供 Ceres ≥2.1 的开发包和 CMake 配置。设置 CMAKE_PREFIX_PATH 指向安装前缀。默认不构建 GUI。
+安装 CMake ≥3.22、Ninja、g++、OpenCV ≥4.7 开发包（发行版默认版本不足时使用独立安装）、libeigen3-dev、libssl-dev、libsqlite3-dev、nlohmann-json3-dev、libgtest-dev，另提供 Ceres ≥2.1 的开发包和 CMake 配置。设置 CMAKE_PREFIX_PATH 指向安装前缀。默认不构建 GUI。
 
 ```sh
 cmake --preset linux-release

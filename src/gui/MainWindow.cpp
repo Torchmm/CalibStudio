@@ -1,5 +1,7 @@
 #include "MainWindow.hpp"
 #include "ImportWizard.hpp"
+#include "TransformDialog.hpp"
+#include "TargetEditor.hpp"
 namespace studio {
 namespace {
 QString str(const J &v) {
@@ -84,6 +86,14 @@ MainWindow::MainWindow() {
     navigation = nav(this, header, {"单目内参", "多目外参", "相机–IMU", "LVI 联合"}, "nav");
     header->addStretch();
     header->addWidget(mono->projectMenu);
+    mono->projectMenu->menu()->addAction("坐标与时钟换算…", this, [this] { TransformDialog(this).exec(); });
+    mono->projectMenu->menu()->addAction("靶标编辑、检测与打印…", this, [this] {
+        auto frame = mono->frame();
+        auto path = frame ? QString::fromStdString((mono->request.root / fs::u8path(frame->path)).u8string())
+                          : QString();
+        TargetEditor editor(this, path);
+        editor.exec();
+    });
     create = button(header, "新建");
     header->addWidget(mono->openBtn);
     header->addWidget(mono->saveBtn);
