@@ -37,6 +37,27 @@ def predict(d, pose, idx):
         a,c = X/h,Y/h
     return k['fx']*a+k['cx'], k['fy']*c+k['cy']
 
+def check_uncertainty(folder):
+    d = read(folder/'result.json')
+    u = d['quality']['uncertainty']
+    assert u == read(folder/'solver.json')['uncertainty'] == read(folder/'quality.json')['uncertainty']
+    assert '内参不确定度' in (folder/'report.html').read_text(encoding='utf8')
+    n = len(d['parameters'])
+    assert u['rank'] == n and set(u['order']) == set(d['parameters'])
+    assert u['dof'] == 2*d['fit']['points'] - 6*len(d['split']['fit']) - n
+    if u['downweighted']:
+        assert not u['available'] and u['reason'] == 'huber_active' and u['covariance'] is None
+        return
+    assert u['available']
+    sigma = d['fit']['rms_px'] * math.sqrt(d['fit']['points'] / u['dof'])
+    assert math.isclose(u['sigma_px'], sigma, rel_tol=1e-8)
+    cov = u['covariance']
+    for i, name in enumerate(u['order']):
+        assert u['stddev'][name] > 0 and math.isclose(u['stddev'][name]**2, cov[i][i])
+        for j in range(n):
+            assert math.isclose(cov[i][j], cov[j][i], abs_tol=1e-12)
+            assert abs(cov[i][j]) <= 1.00000001*math.sqrt(cov[i][i]*cov[j][j])
+
 def check(folder,model):
     d = read(folder/'result.json')
     assert d['model']==model and d['source']=='real_images' and d['init_mode']=='auto'
@@ -136,6 +157,9 @@ def main():
         print(m,status,flush=True)
         assert status==0 or (m=='all' and status==4)
         assert all(f['cached']=='0' for f in rows(dest/'detection.csv'))
+        for model, status in read(dest/'run.json')['status'].items():
+            if status != 'failed':
+                check_uncertainty(dest/model)
         if a.region_baseline:
             base = a.region_baseline/m
             assert read(dest/'run.json')['recommendation'] == read(base/'run.json')['recommendation']

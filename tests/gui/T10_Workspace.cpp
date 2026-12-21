@@ -46,6 +46,19 @@ class Check : public QObject {
         QCOMPARE(cli.exitCode(), 0);
         auto d = J::parse(bytes(fs::u8path(out.toStdString()) / "eucm/result.json"));
         QVERIFY(d.at("parameters") == w.current()->seed.k.params());
+        auto uncertainty = w.findChild<QPushButton *>("uncertainty");
+        QVERIFY(uncertainty && uncertainty->isEnabled());
+        QVERIFY(w.params->item(0, 2)->toolTip().contains("σ"));
+        QVERIFY(d.at("quality").at("uncertainty") == w.current()->doc.at("quality").at("uncertainty"));
+        QTimer::singleShot(120, []() {
+            auto modal = QApplication::activeModalWidget();
+            if (modal) {
+                modal->grab().save("uncertainty.png");
+                modal->close();
+            }
+        });
+        uncertainty->click();
+        QVERIFY(fs::exists("uncertainty.png"));
         auto roiTab = w.findChild<QWidget *>("regionTab");
         QVERIFY(roiTab);
         auto region = roiTab->findChild<QLabel *>("regionStats");
@@ -126,6 +139,7 @@ class Check : public QObject {
         QVERIFY(!w.finalBtn->isEnabled());
         w.cols->setValue(9);
         QVERIFY(!w.exportBtn->isEnabled());
+        QVERIFY(!uncertainty->isEnabled());
         w.resize(1920, 1080);
         snap("large");
     }

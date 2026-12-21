@@ -534,7 +534,25 @@ Workspace::Workspace() {
                 correct(d, pathOf(file), pathOf(dest), fov->value(), yaw->value(), pitch->value());
         });
     });
-    sideL->addWidget(new QLabel("不确定度未估计 · 缺少噪声先验"));
+    uncertaintyBtn = button(sideL, "内参不确定度", [this] {
+        if (!valid())
+            return;
+        guard([this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle("内参不确定度  /  " + q(id()));
+            auto layout = new QVBoxLayout(&dialog);
+            auto report = new QTextBrowser;
+            report->setHtml(q(uncertaintyHtml(current()->doc)));
+            layout->addWidget(report);
+            auto close = new QDialogButtonBox(QDialogButtonBox::Close);
+            close->button(QDialogButtonBox::Close)->setText("关闭");
+            connect(close, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            layout->addWidget(close);
+            dialog.resize(820, 530);
+            dialog.exec();
+        });
+    });
+    uncertaintyBtn->setObjectName("uncertainty");
     note = new QLabel;
     root->addWidget(note);
     for (auto p : {bars, orbit, grid, radial})
@@ -793,6 +811,12 @@ void Workspace::refresh() {
     for (int i = 0; i < 5; i++)
         metrics[i]->setText(stats[i]);
     auto keys = names[model->currentIndex()];
+    J uncertainty = ok ? a->doc.at("quality").value("uncertainty", J()) : J();
+    bool estimated = uncertainty.is_object() && uncertainty.value("available", false);
+    uncertaintyBtn->setEnabled(ok && !busy && !advanced->isChecked());
+    uncertaintyBtn->setText(!ok         ? "内参不确定度"
+                            : estimated ? "内参不确定度 · 标准差与相关性"
+                                        : "内参不确定度 · 查看未估计原因");
     params->setRowCount(int(keys.size()));
     bool adv = advanced->isChecked();
     for (int i = 0; i < int(keys.size()); i++)
@@ -805,6 +829,14 @@ void Workspace::refresh() {
                                     : value(a->doc["parameters"][name], 6);
             auto item = new QTableWidgetItem(text);
             item->setToolTip(text);
+            if (j == 2 && estimated) {
+                auto &sd = uncertainty.at("stddev");
+                if (sd.contains(name))
+                    item->setToolTip(text + "   σ ≈ " + QString::number(sd.at(name).get<double>(), 'g', 6) +
+                                     (i < 4 ? " px" : ""));
+                else
+                    item->setToolTip(text + "   固定参数，未估计方差");
+            }
             if (!(adv && j == 1))
                 item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
             if (j == 3) {

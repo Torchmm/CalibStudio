@@ -62,6 +62,7 @@ class Workspace : public QMainWindow {
     QWidget *regionTab;
     QLabel *regionLabel;
     QPushButton *clearRegion;
+    QPushButton *uncertaintyBtn;
     void showRegion();
     QListWidget *list;
     QTableWidget *params;

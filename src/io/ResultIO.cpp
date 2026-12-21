@@ -40,6 +40,63 @@ void correct(const J &d, fs::path input, fs::path out, double fov, double yaw, d
     saveImage(mask, map.mask);
     writeFile(config, map.spec.dump(2));
 }
+string uncertaintyHtml(const J &d) {
+    std::ostringstream out;
+    out << "<h2>内参不确定度 · 局部线性估计</h2>";
+    const auto &quality = d.at("quality");
+    if (!quality.contains("uncertainty") || !quality.at("uncertainty").is_object())
+        return out.str() + "<p>该工程未记录协方差。</p>";
+    auto &u = quality.at("uncertainty");
+    out << "<p>自由参数 " << u.at("order").size() << "　局部秩 " << u.at("rank") << "　残差自由度 "
+        << u.at("dof") << "　降权点 " << u.at("downweighted") << "</p>";
+    if (!u.at("available").get<bool>()) {
+        static const std::map<string, string> reasons = {
+            {"all_locked", "全部内参已锁定"},
+            {"rank_deficient", "局部雅可比秩不足"},
+            {"insufficient_dof", "残差自由度不足"},
+            {"bound_active", "自由参数触及求解边界"},
+            {"huber_active", "部分角点被 Huber 损失降权，普通最小二乘的噪声假设不适用"}};
+        auto it = reasons.find(u.value("reason", ""));
+        return out.str() + "<p>无法估计 · " + (it == reasons.end() ? "噪声或方差无法可靠计算" : it->second) +
+               "</p>";
+    }
+    auto order = u.at("order").get<vector<string>>();
+    const auto &sd = u.at("stddev");
+    const auto &cov = u.at("covariance");
+    out << std::setprecision(6) << "<p>单坐标噪声 σ ≈ " << u.at("sigma_px").get<double>()
+        << " px。仅使用拟合点，假设误差独立同方差，板几何及锁定内参精确。未计系统误差。</p>"
+           "<table cellspacing='0' cellpadding='4' width='100%'><tr><th>参数</th><th>拟合值</th>"
+           "<th>标准差 (1σ)</th><th>单位</th><th>相关性最强的参数</th><th>相关系数</th></tr>";
+    const auto &keys = names.at(camera(d.at("model"), d.at("parameters")).m);
+    if (std::any_of(order.begin(), order.end(),
+                    [&](const string &k) { return std::find(keys.begin(), keys.end(), k) == keys.end(); }))
+        throw std::invalid_argument("unknown covariance parameter");
+    for (size_t i = 0; i < order.size(); ++i) {
+        auto &name = order[i];
+        double stdev = sd.at(name);
+        double peak = 0;
+        string partner;
+        for (size_t j = 0; j < order.size(); ++j)
+            if (i != j) {
+                double rho = cov.at(i).at(j).get<double>() / (stdev * sd.at(order[j]).get<double>());
+                if (partner.empty() || std::abs(rho) > std::abs(peak)) {
+                    peak = rho;
+                    partner = order[j];
+                }
+            }
+        out << "<tr align='center'><td>" << name << "</td><td>" << d.at("parameters").at(name).get<double>()
+            << "</td><td><b>" << stdev << "</b></td><td>"
+            << (std::find(keys.begin(), keys.end(), name) - keys.begin() < 4 ? "px" : "无量纲") << "</td>";
+        if (partner.empty())
+            out << "<td>—</td><td>—</td>";
+        else
+            out << "<td>" << partner << "</td><td>" << peak << "</td>";
+        out << "</tr>";
+    }
+    out << "</table><p>相关系数接近 ±1 表示两项高度耦合。建议补拍不同距离、倾角和边缘位置的标定板。"
+           "完整协方差矩阵见 quality.json。</p>";
+    return out.str();
+}
 static void details(const Run &a, const Request &r, fs::path dir, J d) {
     std::ostringstream poses, corners, frames, html;
     poses << std::setprecision(17) << "frame_id,split,fold,qx,qy,qz,qw,tx_m,ty_m,tz_m\n";
@@ -53,7 +110,7 @@ static void details(const Run &a, const Request &r, fs::path dir, J d) {
             "sans-serif;margin:4%}meter{width:35%}</style><h1>CalibStudio · "
          << d["model"] << "</h1>" << d["run_id"] << " · " << d["status"]
          << "<p>缺少设备级策略。请补拍未覆盖区域并独立验证实物尺度。</p><pre>" << d["parameters"].dump(2)
-         << "</pre>";
+         << "</pre>" << uncertaintyHtml(d);
     if (d["quality"].contains("measurement_roi")) {
         const auto &roi = d.at("quality").at("measurement_roi");
         html << "<h2>测量区 · 原图像素 " << roi.at("xywh")

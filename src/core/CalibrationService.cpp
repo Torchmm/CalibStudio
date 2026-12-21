@@ -108,7 +108,7 @@ RunSet calibrate(const Request &r, vector<string> ids, string final, Job &job, s
                 {"rank", run.log.at("rank")},
                 {"coverage", coverage(r)},
                 {"leave_group_out", stability(run.seed, r, job)},
-                {"uncertainty", "no calibrated noise prior"},
+                {"uncertainty", run.log.at("uncertainty")},
                 {"domain", m == 1 ? "positive Z, monotonic interval" : "inverse-consistent rays"}};
             if (m == 1)
                 quality["monotone_limit_deg"] = k.limit() * 180 / CV_PI;

@@ -36,6 +36,9 @@ TEST(T09, RegionOnlyReportsOpenedSplits) {
     auto quality = J::parse(bytes(dir / "quality.json"));
     EXPECT_EQ(quality, result.at("quality"));
     EXPECT_NE(bytes(dir / "report.html").find("测量区"), string::npos);
+    EXPECT_NE(bytes(dir / "report.html").find("内参不确定度"), string::npos);
+    EXPECT_TRUE(quality.at("uncertainty").is_object());
+    EXPECT_EQ(quality.at("uncertainty"), set.runs.at("double_sphere").log["uncertainty"]);
     fs::remove_all(out);
     ASSERT_TRUE(quality.contains("measurement_roi"));
     auto roi = quality.at("measurement_roi");

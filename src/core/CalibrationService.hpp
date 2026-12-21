@@ -22,6 +22,7 @@ void validateFinal(RunSet &, const Request &, string, Job &);
 void publish(const RunSet &, const Request &, fs::path, Job &, bool images = false, double fov = 90,
              double yaw = 0, double pitch = 0);
 Camera loadCamera(const J &);
+string uncertaintyHtml(const J &);
 void correct(const J &, fs::path, fs::path, double = 90, double = 0, double = 0);
 J projectData(const Request &, const RunSet &, fs::path);
 bool restore(const J &, Request &, RunSet &, fs::path);

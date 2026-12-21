@@ -18,10 +18,69 @@ struct Residual {
         return true;
     }
 };
-// Form the intrinsic Jacobian after projecting out each board's six rigid
-// pose columns. Scaling columns to unit norm keeps the SVD independent of
-// pixel/metre units. This is local identifiability, not a covariance estimate.
-static J rankReport(const Seed &s, const Views &vs, const J &free) {
+// The reduced Jacobian has unit-norm columns. Undo that scaling before
+// interpreting covariance in pixels and native distortion parameter units.
+static J uncertainty(const J &stage, const cv::Mat &vt, const vector<double> &spectrum,
+                     const vector<double> &scales, int rank, int poses, double rss, int downweighted) {
+    auto &order = stage.at("free");
+    int n = int(order.size());
+    int dof = 2 * stage.at("points").get<int>() - 6 * poses - n;
+    J result = {{"available", false},
+                {"method", "local_linear_fit_only"},
+                {"assumption", "independent isotropic pixel errors; exact board geometry; fixed locks"},
+                {"order", order},
+                {"rank", rank},
+                {"dof", dof},
+                {"downweighted", downweighted},
+                {"column_norms", scales},
+                {"sigma_px", nullptr},
+                {"stddev", nullptr},
+                {"covariance", nullptr}};
+    auto unavailable = [&](string reason) {
+        result["reason"] = reason;
+        return result;
+    };
+    if (!n)
+        return unavailable("all_locked");
+    if (rank != n)
+        return unavailable("rank_deficient");
+    if (dof <= 0)
+        return unavailable("insufficient_dof");
+    if (downweighted)
+        return unavailable("huber_active");
+    if (!std::isfinite(rss) || rss <= 0)
+        return unavailable("unresolved_noise");
+    for (string name : order)
+        if (stage.at("bounds").contains(name))
+            for (double bound : stage.at("bounds").at(name))
+                if (std::abs(stage.at("parameters").at(name).get<double>() - bound) < 1e-5)
+                    return unavailable("bound_active");
+    double sigma = sqrt(rss / dof);
+    cv::Mat factor(n, n, CV_64F);
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            factor.at<double>(i, j) = sigma * vt.at<double>(j, i) / (scales[i] * spectrum[j]);
+    cv::Mat cov = factor * factor.t();
+    if (!cv::checkRange(cov, true))
+        return unavailable("nonfinite_covariance");
+    J matrix = J::array(), deviations = J::object();
+    for (int i = 0; i < n; i++) {
+        if (!(cov.at<double>(i, i) > 0))
+            return unavailable("unresolved_variance");
+        deviations[order.at(i).get<string>()] = sqrt(cov.at<double>(i, i));
+        matrix.push_back(vector<double>(cov.ptr<double>(i), cov.ptr<double>(i) + n));
+    }
+    result["sigma_px"] = sigma;
+    result["stddev"] = deviations;
+    result["covariance"] = matrix;
+    result["available"] = true;
+    return result;
+}
+// Eliminate each board's six rigid pose columns before the intrinsic SVD.
+static J rankReport(const Seed &s, const Views &vs, const J &stage, double huber, J &estimate) {
+    auto &free = stage.at("free");
+    double rss = 0;
+    int downweighted = 0;
     vector<int> indices;
     for (int i = 0; i < s.k.count(); ++i)
         if (std::find(free.begin(), free.end(), names[s.k.m][i]) != free.end())
@@ -39,6 +98,8 @@ static J rankReport(const Seed &s, const Views &vs, const J &free) {
             ceres::AutoDiffCostFunction<Residual, 2, 9, 6> cost(new Residual{s.k.m, v.x[j], v.p[j]});
             if (!cost.Evaluate(blocks, e, jac))
                 throw std::runtime_error("invalid derivative " + v.id);
+            rss += e[0] * e[0] + e[1] * e[1];
+            downweighted += std::hypot(e[0], e[1]) > huber;
             for (int k = 0; k < 2; k++) {
                 int row = 2 * int(j) + k;
                 for (int c = 0; c < 6; c++)
@@ -60,22 +121,26 @@ static J rankReport(const Seed &s, const Views &vs, const J &free) {
             reduced.push_back(residual);
         }
     }
+    vector<double> scales;
     for (int c = 0; c < n; c++) {
         cv::Mat col = reduced.col(c);
         double scale = cv::norm(col);
+        scales.push_back(scale);
         if (scale > 1e-12)
             col /= scale;
         else
             col.setTo(0);
     }
     vector<double> spectrum;
+    cv::Mat u, vt;
     int rank = 0;
     if (n) {
-        cv::SVD::compute(reduced, spectrum);
+        cv::SVD::compute(reduced, spectrum, u, vt);
         for (auto d : spectrum)
             if (d > spectrum.front() * 1e-8)
                 rank++;
     }
+    estimate = uncertainty(stage, vt, spectrum, scales, rank, int(vs.size()), rss, downweighted);
     return {{"pose_rank", poses},
             {"free", n},
             {"intrinsic_rank", rank},
@@ -230,7 +295,8 @@ Seed solve(const Request &r, int m, Job &job, J &log) {
     }
     if (!std::isfinite(best))
         throw std::runtime_error("no converged invertible solution: inspect attempts and tilt");
-    log["rank"] = rankReport(out, vs, log.at("stages").back().at("free"));
+    log["rank"] = rankReport(out, vs, log.at("stages").back(), r.options.value("loss_scale_px", 1.5),
+                             log["uncertainty"]);
     if (log["rank"]["intrinsic_rank"] != log["rank"]["free"])
         throw std::runtime_error("rank deficient intrinsics: add tilted views at different distances");
     log["rms_px"] = score(out, vs);
