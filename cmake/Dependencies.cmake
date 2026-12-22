@@ -1,4 +1,4 @@
-find_package(OpenCV 4.7 REQUIRED COMPONENTS core calib3d imgproc imgcodecs features2d objdetect)
+find_package(OpenCV 4.7 REQUIRED COMPONENTS core calib3d imgproc imgcodecs features2d objdetect video)
 find_package(Eigen3 3.3 REQUIRED)
 find_package(Ceres 2.1 REQUIRED)
 find_package(OpenSSL REQUIRED)

@@ -77,12 +77,12 @@ const Surfel *SurfelMap::match(int scan, V p, V o) const {
     return nullptr;
 }
 vector<Link> associate(const Sweeps &scans, const std::set<int> &query, const std::set<int> &reference,
-                       Job &job) {
+                       Job &job, int context) {
     vector<Link> bindings;
     for (int start = 0; start < int(scans.size()); start += 8) {
         job.check();
         SurfelMap map({.3, .65});
-        for (int i = std::max(0, start - 4); i < std::min(int(scans.size()), start + 12); i++) {
+        for (int i = std::max(0, start - context); i < std::min(int(scans.size()), start + 8 + context); i++) {
             if (!reference.count(i))
                 continue;
             for (auto &p : scans[i])

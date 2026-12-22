@@ -35,7 +35,7 @@ struct Link {
     std::set<int> sources;
 };
 using Sweeps = vector<vector<Return>>;
-vector<Link> associate(const Sweeps &, const std::set<int> &query, const std::set<int> &reference, Job &);
+vector<Link> associate(const Sweeps &, const std::set<int> &query, const std::set<int> &reference, Job &, int context = 4);
 J summarize(const vector<Link> &);
 trajectory::Spline curveFromSeed(const J &, const Pose &, Ns, int stepMs);
 J compensate(const J &seed, const fs::path &base, const fs::path &dest, Job &);

@@ -8,6 +8,7 @@ struct PointPlaneFactor {
     Window window;
     Vec3 raw, center, normal;
     double sigma;
+    bool shared = false;
     template <class T> bool operator()(T const *const *x, T *out) const {
         int n = 2 * window.count;
         State<T> state;
@@ -16,7 +17,11 @@ struct PointPlaneFactor {
         Quat<T> il = Eigen::Map<const Quat<T>>(x[n]);
         Vec<T> t = Eigen::Map<const Vec<T>>(x[n + 1]);
         Vec<T> p = state.p + state.q * (il * raw.template cast<T>() + t);
-        out[0] = normal.template cast<T>().dot(p - center.template cast<T>()) / T(sigma);
+        if (shared) {
+            Eigen::Map<const Vec<T>> v(x[n + 3]);
+            out[0] = (v.dot(p) - x[n + 4][0]) / T(sigma);
+        } else
+            out[0] = normal.template cast<T>().dot(p - center.template cast<T>()) / T(sigma);
         return true;
     }
 };

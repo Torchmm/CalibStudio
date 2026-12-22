@@ -25,6 +25,11 @@
 |li|src/li/Deskewer.cpp、src/li/SurfelMap.cpp|li-deskew，L02_Deskew、L02_real，见 L02-DESKEW.md|
 |li|src/li/LiSolver.cpp、src/li/PointPlaneFactor.hpp、src/li/LiInformation.cpp|li，L03_Point、L03_cli、L03_real，见 L03-LI.md|
 |li / gui|src/gui/LiWorkspace.cpp、src/validation/LiChecks.cpp|li-check，L04_real、L04_ui，见 L04-REVIEW.md|
+|lvi|src/lvi/JointInitializer.cpp、src/lvi/SessionAligner.cpp|lvi-seed，J01_cli，见 J01-ALIGN.md|
+|lvi|src/lvi/JointProblem.cpp、src/lvi/JointSolver.cpp、src/lvi/JointGraph.cpp|lvi，J02_cli，见 J02-JOINT.md|
+|lvi|src/lvi/FeatureTracks.cpp、src/lvi/Landmarks.cpp、src/lvi/TrackFactor.hpp|lvi natural，J03_Rays、J03_cli，见 J03-NATURAL.md|
+|lvi|src/lvi/RigJoint.cpp、src/lvi/MultiSession.cpp|lvi sessions，J04_rig、J04_sessions，见 J04-RIG.md|
+|lvi / gui|src/lvi/MotionProjection.cpp src/gui/LviWorkspace.cpp|lvi-project，J05_Motion、J05_cli、J05_ui，见 J05-REVIEW.md|
 |validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|

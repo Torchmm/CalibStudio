@@ -13,6 +13,8 @@
 #include "vi/Allan.hpp"
 #include "vi/HandEyeSeed.hpp"
 #include "vi/ViSolver.hpp"
+#include "lvi/JointProblem.hpp"
+#include "lvi/MotionProjection.hpp"
 #include "validation/ViChecks.hpp"
 #include "validation/LcChecks.hpp"
 #include "li/LiSolver.hpp"
@@ -66,6 +68,9 @@ static int execute(vector<string> args) {
                "calib_cli kalibr-compare --input VI_DIR --external EXTERNAL_DIR --output NEW_DIR\n"
                "calib_cli vi-check --input VI_DIR [--compare OTHER_DIR] [--camera ID] [--rx-deg D ... "
                "--dx-mm MM ... --dt-ms MS]\n"
+               "calib_cli lvi-project --input JOINT_DIR --config REVIEW.json --output NEW_DIR\n"
+               "calib_cli lvi --config JOINT.json --output NEW_DIR\n"
+               "calib_cli lvi-seed --config JOINT.json --output NEW_DIR\n"
                "calib_cli li-check --input LI_DIR [--compare OTHER_DIR]\n"
                "calib_cli li --config INPUT.json --output NEW_DIR\n"
                "calib_cli li-deskew --config INPUT.json --seed SEED_DIR --output NEW_DIR\n"
@@ -174,6 +179,42 @@ static int execute(vector<string> args) {
                 }
             }
             std::cout << studio::vi::check(d, other, id, p).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lvi-project") {
+            if (args.size() != 8 || args[2] != "--input" || args[4] != "--config" || args[6] != "--output")
+                throw std::invalid_argument(
+                    "lvi-project --input JOINT_DIR --config REVIEW.json --output NEW_DIR");
+            auto cfg = fs::u8path(args[5]);
+            auto view = studio::lvi::project(studio::lvi::read(fs::u8path(args[3])), J::parse(bytes(cfg)),
+                                             cfg.parent_path(), job);
+            studio::lvi::writeProjection(view, fs::u8path(args[7]), job);
+            view.data.erase("hits");
+            std::cout << view.data.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lvi") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("lvi --config JOINT.json --output NEW_DIR");
+            auto path = fs::u8path(args[3]);
+            auto r = studio::lvi::solve(J::parse(bytes(path)), path.parent_path(), job);
+            studio::lvi::save(r, fs::u8path(args[5]), job);
+            J summary;
+            for (auto key : {"joint", "kind", "status", "T_I_L", "T_I_C", "laser_ms", "camera_ms"})
+                if (r.contains(key))
+                    summary[key] = r.at(key);
+            std::cout << summary.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lvi-seed") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("lvi-seed --config JOINT.json --output NEW_DIR");
+            auto path = fs::u8path(args[3]);
+            auto result = studio::lvi::initialize(J::parse(bytes(path)), path.parent_path(), job);
+            studio::lvi::save(result, fs::u8path(args[5]), job);
+            result.erase("visual");
+            result.erase("laser");
+            std::cout << result.dump() << std::endl;
             return 0;
         }
         if (args[1] == "li-check") {

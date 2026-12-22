@@ -5,6 +5,7 @@
 #include "gui/PlaneSelector.hpp"
 #include "gui/LcWorkspace.hpp"
 #include "gui/LiWorkspace.hpp"
+#include "gui/LviWorkspace.hpp"
 #include "gui/ViReviewer.hpp"
 #include "validation/ViChecks.hpp"
 #include "time/LagSearch.hpp"
@@ -38,6 +39,45 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void jointProjection() {
+        MainWindow w;
+        auto cfg = qEnvironmentVariable("JOINT_CFG"), dir = qEnvironmentVariable("JOINT_SOLVED");
+        if (!QFile::exists(cfg) || !QFile::exists(dir + "/joint.json")) {
+            qWarning("BLOCKED_REGRESSION_DATA");
+            return;
+        }
+        LviWorkspace d(&w);
+        d.show();
+        d.reopen(dir + "/joint.json", cfg);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(d.review().contains("hits"));
+        auto ref = d.review();
+        auto matrix = d.report().at("T_I_L");
+        auto control = d.findChild<QDoubleSpinBox *>("lviTrial6");
+        control->setValue(1.75);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(d.review().at("manual") == true);
+        QVERIFY(d.review().at("hits") != ref.at("hits"));
+        d.findChild<QPushButton *>("lviUndo")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(d.review() == ref);
+        d.findChild<QComboBox *>("lviCamera")->setCurrentText("cam2");
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(d.review().at("camera_id") == "cam2");
+        d.findChild<QSlider *>("lviFrame")->setValue(141);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(d.review().at("sequence") == 141);
+        capture(d, "joint");
+        QVERIFY(d.report().at("T_I_L") == matrix);
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        d.configure(cfg);
+        d.solveTo(temp.path() + "/joint");
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 360000);
+        QVERIFY(!d.review().empty());
+        QVERIFY(d.report().at("direct_count") == 4);
+        QVERIFY(std::abs(d.report().at("camera_ms").get<double>() + 8) < .6);
     }
     void laserInertial() {
         MainWindow w;

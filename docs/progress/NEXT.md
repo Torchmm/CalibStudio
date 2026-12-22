@@ -178,3 +178,28 @@
 - Windows Release 构建 import_ui_tests、mono_tests 及依赖。修复 L03 时间边界支撑，见 L04-REVIEW.md。首版固定过多控制点导致 11.58 mm 杆臂误差，修复后 1.40 mm。导出前 L04_real 缺表测试失败，补全 CSV 和校验后重跑 ctest --preset win-release --no-tests=error --output-on-failure -L '^L0[34]$' 得到 5/5，见 build/v2-l04-final.log。证据 runs/l04-final-0、build/win-release/p04-li.png。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-L04-win64，112 项，SHA-256 为 278044947a56ccf9646d778c7f30072af77a3bed0b4c90c5912e8f6389c9d820。隔离 PATH 复验桌面、依赖、数据桥、视惯、点云、静态标定和雷达惯性报告。
 - 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 J01。
+
+## J01 共同初始化
+
+- L04 全量回归 83/84，D04_ui 遇命令行重链接文件占用 WinError 32，链接完成后 ctest --preset win-release -R '^D04_ui$' 复跑 1/1，见 build/v2-l04-full.log 和 build/v2-l04-bridge-replay.log。
+- Windows Release 重配构建 calib_cli。前两次重链接遇 LNK1104，旧二进制不认识新命令。重新链接后 ctest --preset win-release --no-tests=error --output-on-failure -L '^J01$' 通过 1/1，见 build/v2-j01-verified.log、runs/j01-run3、J01-ALIGN.md。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target calib_cli -- /nr:false，继续 J02。
+
+## J02 有靶联合求解
+
+- Windows Release 重配构建 calib_cli 和 mono_tests。局部固定平面引起杆臂收敛慢，引入跨扫平面变量后通过原预设门槛，见 J02-JOINT.md、runs/j02-final。ctest --preset win-release --no-tests=error --output-on-failure -L '^J02$' 为 1/1（含三种逐项剔除）。再加 -L '^L0[23]$' 回归 5/5。日志 build/v2-j02-recovery.log 和 build/v2-j02-li-check.log。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target calib_cli -- /nr:false，继续 J03。
+
+## J03 无靶场景
+
+- Windows Release 重配 OpenCV video 并构建 calib_cli、mono_tests。ctest --preset win-release -L '^J03$' --no-tests=error --output-on-failure 首轮 1/2，修复图块误匹配后 2/2。见 build/v2-j03-first.log、build/v2-j03-ncc.log、runs/j03-ncc、J03-NATURAL.md。
+- 继续核验同机实录，下一条命令 cmake --build --preset win-release --parallel 1 --target calib_cli -- /nr:false，进入 J04。
+
+## J04 刚性四目与分段时钟
+
+- Windows Release 重配构建 calib_cli。首轮辅助相机角点指针引用了临时副本，改为引用初始化数据中的稳定原始行。ctest --preset win-release -L '^J04$' --no-tests=error --output-on-failure 为 2/2，额外 -R '^J04_rig$' 为 1/1，包含单路掉线。见 build/v2-j04-check.log、build/v2-j04-offline.log、runs/j04-stable 与 runs/j04-combined。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target calib_cli mono_tests -- /nr:false，进入 J05。
+
+## J05 动态投影
+
+- 逐点补偿到曝光时间，按段和相机复核，可导出原始索引与试算差值。算法、CLI、Qt 均完成数值回归，见 J05-REVIEW.md。继续 J06，E06 保留阻断。

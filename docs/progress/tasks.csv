@@ -40,11 +40,11 @@ L01,扫描运动与轨迹初值,D03 D06,implemented,src/li/ScanOdometry.cpp src/
 L02,逐点补偿与局部地图,L01,implemented,src/li/Deskewer.cpp src/li/SurfelMap.cpp,L02_Deskew L02_real,docs/progress/L02-DESKEW.md build/v2-l02-final.log,交替地图点面统计已复算。尚缺独立采集,L03 雷达惯性优化
 L03,雷达惯性优化,L02,implemented,src/li/LiSolver.cpp src/li/PointPlaneFactor.hpp src/li/LiInformation.cpp,L03_Point L03_cli L03_real,docs/progress/L03-LI.md build/v2-l03-final.log,实测留出已计分。缺独立重复性与无条件置信评估,L04 雷达惯性工作台
 L04,雷达惯性工作台,L03,implemented,src/gui/LiWorkspace.cpp src/validation/LiChecks.cpp,L04_real L04_ui,docs/progress/L04-REVIEW.md build/v2-l04-final.log,实录一段可回读。缺独立第二段和机械扫描实测,J01 共同初始化
-J01,子问题复用和共同初始化,V02 L03,todo,,,,,"核对 lvi/JointInitializer.cpp, lvi/SessionAligner.cpp"
-J02,有靶共享轨迹联合求解,J01,todo,,,,,"核对 lvi/JointProblem.cpp, lvi/JointSolver.cpp"
-J03,无靶自然场景模式,J02,todo,,,,,"核对 lvi/FeatureTracks.cpp, lvi/Landmarks.cpp"
-J04,四目和跨次采集,J02 V03 M06,todo,,,,,"核对 lvi/RigJoint.cpp, lvi/MultiSession.cpp"
-J05,动态投影与复核页,J02 C03 L04,todo,,,,,"核对 lvi/MotionProjection.cpp, gui/LviWorkspace.cpp"
+J01,子问题复用和共同初始化,V02 L03,implemented,src/lvi/JointInitializer.cpp src/lvi/SessionAligner.cpp,J01_cli,docs/progress/J01-ALIGN.md build/v2-j01-verified.log,有靶数值通过。缺同机三流实录和 J04 多目,J02 共享轨迹
+J02,有靶共享轨迹联合求解,J01,implemented,src/lvi/JointProblem.cpp src/lvi/JointGraph.cpp src/lvi/JointSolver.cpp,J02_cli L02_real L03_cli L03_real,docs/progress/J02-JOINT.md build/v2-j02-recovery.log,有靶短段原始流回归通过。缺长段与同机实拍,J03 无靶自然场景
+J03,无靶自然场景模式,J02,implemented,src/lvi/FeatureTracks.cpp src/lvi/Landmarks.cpp src/lvi/TrackFactor.hpp,J03_Rays J03_cli,docs/progress/J03-NATURAL.md build/v2-j03-ncc.log,原图跟踪数值测试通过。待实录与室内验收,J04 四目和跨次采集
+J04,四目和跨次采集,J02 V03 M06,implemented,src/lvi/RigJoint.cpp src/lvi/MultiSession.cpp,J04_rig J04_sessions,docs/progress/J04-RIG.md build/v2-j04-check.log build/v2-j04-offline.log,数值四目与时钟重启通过。缺实拍四目与无靶全路直接,J05 动态复核
+J05,动态投影与复核页,J02 C03 L04,implemented,src/lvi/MotionProjection.cpp src/gui/LviWorkspace.cpp,J05_Motion J05_cli J05_ui,docs/progress/J05-REVIEW.md build/v2-j05-final.log,数值复放已测。待同机实拍逐帧复核,J06 可观测性
 J06,退化与可观测性,J02,todo,,,,,"核对 validation/Observability.cpp, gui/WeakModes.cpp"
 J07,外部联合对照,J01 D04,todo,,,,,"核对 ../bridges/ikalibr/, export/ExternalRun.cpp"
 J08,独立联合验收,J03 J04 J05 J06,todo,,,,,"核对 validation/JointChecks.cpp, export/JointReport.cpp"

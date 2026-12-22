@@ -22,6 +22,7 @@ Copy-Item docs/progress/rig.example.json,docs/progress/target.example.json,docs/
 Copy-Item docs/progress/V0*.md $Out
 Copy-Item docs/progress/C0*.md $Out
 Copy-Item docs/progress/L0*.md $Out
+Copy-Item docs/progress/J0*.md $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){
  $licenses=Get-Item "$Out/licenses"

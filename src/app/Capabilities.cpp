@@ -49,8 +49,11 @@ mono::J capabilities() {
                   {"li_deskew", true},
                   {"li_solve", true},
                   {"li_check", true},
+                  {"lvi_seed", true},
+                  {"lvi_solve", true},
+                  {"lvi_project", true},
                   {"kalibr_exchange", true},
-                  {"lvi", false}}},
+                  {"lvi", true}}},
                 {"external_bridge_probe", "python bridges/bag.py doctor"},
                 {"bridges", {{"ros1", false}, {"ros2", false}, {"kalibr", false}, {"ikalibr", false}}}};
 #ifdef STUDIO_QT
