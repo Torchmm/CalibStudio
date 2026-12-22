@@ -17,7 +17,7 @@ T09,命令行、工程存储与导出,T08,implemented,src/io/ProjectStore.cpp,T0
 T10,桌面实现与交互验收,T09,implemented,src/gui/MonoWorkspace.cpp,T10_Workspace,build/v2-baseline.log docs/mono/ACCEPTANCE.md,,复核 V2 集成及附录 A 缺项
 T11,单目实拍与单模块验收,T10,implemented,src/../scripts/accept_mono.py,T11_RealImages,runs/v2-p01-real/independent.json,R6 独立实拍和跨平台验收未完成,复核 V2 集成及附录 A 缺项
 M01,同步组与板姿态,T09 P05 P06,implemented,src/rig/GroupBuilder.cpp src/rig/TargetPose.cpp src/app/RigPreparation.cpp src/gui/RigInspector.cpp,M01_Pose M01_cli M01_real M01_ui,docs/progress/M01-REAL.md build/v2-m01-full.log,缺实测编码板与可验证的触发或曝光时刻,M02 双目最小闭环
-M02,双目最小闭环,M01,todo,,,,,"核对 rig/PairSolver.cpp, gui/RigWorkspace.cpp"
+M02,双目最小闭环,M01,implemented,src/rig/PairSolver.cpp src/gui/RigWorkspace.cpp,M02_Pair M02_real M02_ui,docs/progress/M02-REAL.md build/v2-m02-full.log,公开图集双向留出已复现。缺实机同步证据与基线复测,M03 共视图初始化
 M03,共视图初始化,M02,todo,,,,,"核对 rig/ObservationGraph.cpp, rig/RigInitializer.cpp"
 M04,多目全局平差,M03,todo,,,,,"核对 rig/RigBundle.cpp, rig/RigConstraints.cpp"
 M05,双目校正与独立验证,M04,todo,,,,,"核对 rig/StereoRectifier.cpp, validation/RigChecks.cpp"

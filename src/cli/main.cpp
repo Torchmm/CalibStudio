@@ -8,6 +8,7 @@
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
 #include "rig/GroupBuilder.hpp"
+#include "rig/PairSolver.hpp"
 #include "app/RigPreparation.hpp"
 #include <csignal>
 using namespace mono;
@@ -41,6 +42,7 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli rig-pair --input PREPARED --output NEW_DIR [--baseline-mm N | --dataset-review]\n"
                "calib_cli rig-groups --config RIG.json (--dry-run | --output NEW_DIR [--reuse OLD_DIR])\n"
                "calib_cli target --config TARGET.json --output NEW_DIR [--image PHOTO]\n"
                "calib_cli transform --config TRANSFORM.json\n"
@@ -56,6 +58,25 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "rig-pair") {
+            bool review = args.size() == 7 && args[6] == "--dataset-review";
+            bool compare = args.size() == 8 && args[6] == "--baseline-mm";
+            if ((args.size() != 6 && !review && !compare) || args[2] != "--input" || args[4] != "--output")
+                throw std::invalid_argument(
+                    "rig-pair --input PREPARED --output NEW_DIR [--baseline-mm N | --dataset-review]");
+            double baseline = 0;
+            if (compare) {
+                size_t n;
+                baseline = std::stod(args[7], &n);
+                if (n != args[7].size() || !(baseline > 0))
+                    throw std::invalid_argument("expected positive measured baseline");
+            }
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto pair = studio::solvePair(studio::readRig(fs::u8path(args[3])), review, baseline, job);
+            studio::exportPair(pair, fs::u8path(args[5]), job);
+            std::cout << pair.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "rig-groups") {
             std::signal(SIGINT, [](int) { job.cancel = true; });
             if (args.size() == 5 && args[2] == "--config" && args[4] == "--dry-run")

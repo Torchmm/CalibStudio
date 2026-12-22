@@ -2,6 +2,7 @@
 #include "gui/ImportWizard.hpp"
 #include <QtTest>
 #include "gui/RigInspector.hpp"
+#include "gui/RigWorkspace.hpp"
 #include "gui/TransformDialog.hpp"
 #include "gui/TargetEditor.hpp"
 using namespace studio;
@@ -20,6 +21,36 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void pairReview() {
+        MainWindow w;
+        auto folder = qEnvironmentVariable("M02_RUN");
+        QVERIFY(!folder.isEmpty());
+        RigWorkspace dlg(&w, folder);
+        dlg.show();
+        auto solve = dlg.findChild<QPushButton *>("solvePair");
+        auto direction = dlg.findChild<QPushButton *>("swapPair");
+        auto output = dlg.findChild<QPushButton *>("exportPair");
+        auto rows = dlg.findChild<QTableWidget *>("evaluation");
+        auto title = dlg.findChild<QLabel *>("direction");
+        QVERIFY(!output->isEnabled());
+        solve->click();
+        QTRY_VERIFY_WITH_TIMEOUT(output->isEnabled(), 15000);
+        QVERIFY(rows->rowCount() >= 6);
+        QVERIFY(title->text().startsWith("left"));
+        capture(dlg, "pair");
+        direction->click();
+        QVERIFY(title->text().startsWith("right"));
+        rows->selectRow(3);
+        QVERIFY(dlg.findChild<QLabel *>("pairImage")->text().contains("left"));
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        dlg.save(temp.path() + "/export");
+        QFile guiFile(temp.path() + "/export/pair.json");
+        QFile cliFile(folder + "/../pair/pair.json");
+        QVERIFY(guiFile.open(QIODevice::ReadOnly));
+        QVERIFY(cliFile.open(QIODevice::ReadOnly));
+        QVERIFY(guiFile.readAll() == cliFile.readAll());
     }
     void rigGroups() {
         MainWindow w;

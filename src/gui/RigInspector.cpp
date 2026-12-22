@@ -1,4 +1,5 @@
 #include "RigInspector.hpp"
+#include "RigWorkspace.hpp"
 #include "app/RigPreparation.hpp"
 #include "rig/GroupBuilder.hpp"
 #include <QtConcurrent>
@@ -48,6 +49,16 @@ RigInspector::RigInspector(QWidget *parent) : QDialog(parent) {
         bar->addWidget(b);
     bar->addWidget(reuse);
     bar->addWidget(compute);
+    pair = new QPushButton("双目求解与导出…");
+    pair->setEnabled(false);
+    bar->addWidget(pair);
+    connect(pair, &QPushButton::clicked, this, [this] {
+        try {
+            RigWorkspace(this, folder).exec();
+        } catch (const std::exception &e) {
+            QMessageBox::warning(this, "读取失败", QString::fromUtf8(e.what()));
+        }
+    });
     status = new QLabel("选择采集清单 JSON 预检匹配关系，或打开 rig.json 复查原图与局部姿态。");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
@@ -186,6 +197,7 @@ void RigInspector::display() {
     reuse->setToolTip(folder);
     auto &groups = data.at("groups");
     auto &sensors = data.at("manifest").at("sensors");
+    pair->setEnabled(ready && sensors.size() == 2);
     QStringList names, notes;
     for (auto &s : sensors)
         names << text(s);

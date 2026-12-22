@@ -10,7 +10,7 @@ class RigInspector final : public QDialog {
     QTableWidget *table;
     QLabel *status;
     QPlainTextEdit *issues;
-    QPushButton *compute;
+    QPushButton *compute, *pair;
     QCheckBox *reuse;
     QComboBox *camera[2];
     Canvas *canvas[2];

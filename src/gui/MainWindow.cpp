@@ -249,9 +249,10 @@ void MainWindow::refresh() {
                                                                .arg(mono->request.frames.size())
                                                                .arg(mono->request.w)
                                                                .arg(mono->request.h),
-                            !free                   ? "单目任务运行中"
-                            : pages->currentIndex() ? "数据检查模式   /   本模块求解器尚未接入"
-                                                    : "单目工作台"));
+                            !free                          ? "单目任务运行中"
+                            : navigation->checkedId() == 1 ? "多目外参   /   打开同步组与板姿态进入双目求解"
+                            : pages->currentIndex()        ? "数据检查模式   /   本模块求解器尚未接入"
+                                                           : "单目工作台"));
     if (!pages->currentIndex())
         return;
     int module = navigation->checkedId() == 3 ? 2 + subnav->checkedId() : navigation->checkedId() - 1;

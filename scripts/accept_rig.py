@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import statistics
+import shutil
 import subprocess
 import tempfile
 
@@ -15,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--cli", type=Path, required=True)
 parser.add_argument("--out", type=Path)
 parser.add_argument("--ui", type=Path)
+parser.add_argument("--pair", action="store_true")
 args = parser.parse_args()
 cli = args.cli.resolve()
 
@@ -61,6 +63,9 @@ def accept(out):
                            cols=8, rows=6, feature_mm=30))
     for sensor, folder, model in [("left", "wide", "opencv_fisheye"), ("right", "wide-right", "eucm")]:
         images = root / "data" / folder
+        train = out / (sensor + "-intrinsics") if args.pair else images
+        if args.pair:
+            train.mkdir()
         for i in range(34):
             key = f"{i:03d}"
             path = images / f"stereo_pair_{key}.jpg"
@@ -73,7 +78,11 @@ def accept(out):
             cfg["frames"].append(dict(sensor_id=sensor, frame_id=sensor+key, session="JY",
                                       segment="published", split="inspection", pair_id=key,
                                       path=os.path.relpath(path, out), sha256=sha(path)))
-        call("mono", "--images", images, "--board", "8x6", "--square-mm", "30", "--model", model,
+            if args.pair:
+                cfg["frames"][-1]["review_partition"] = "development" if i < 24 else "evaluation"
+                if i < 24:
+                    shutil.copyfile(path, train/path.name)
+        call("mono", "--images", train, "--board", "8x6", "--square-mm", "30", "--model", model,
              "--no-cache", "--output", out / sensor)
         profile = out / sensor / model / "result.json"
         doc = json.loads(profile.read_bytes())
@@ -87,6 +96,10 @@ def accept(out):
     first = out / "prepared"
     second = out / "reused"
     original = json.loads(call(*cmd, "--output", first))
+    if args.pair:
+        from check_pair import check
+        check(out, call, args.ui, verify_pose)
+        return
     repeat = json.loads(call(*cmd, "--output", second, "--reuse", first))
     assert original["cache_hits"] == 0 and repeat["cache_hits"] == 68
     rig = json.loads((first / "rig.json").read_bytes())

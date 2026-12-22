@@ -1,4 +1,4 @@
-# CalibStudio 2.0 工程操作（P01–P06、M01）
+# CalibStudio 2.0 工程操作（P01–P06、M01–M02）
 
 此构建面向已有单目工程，原生求解仍支持针孔、鱼眼、DS、EUCM 四种模型。应用内的「工程」菜单可查看依赖版本、复制迁移、检查来源和归档。原有「打开」支持 V1 单目文件和迁移生成的 V2 project.json。「保存」继续写入新的 V1 单目快照。完整多传感器工作台尚在开发。
 
@@ -132,4 +132,35 @@ python scripts/accept_rig.py --cli $cli --out runs/rig-review
 - time 要求顶层 clock_ref、实测像素速度上界 max_motion_px_s 和像移预算 allowed_shift_px。逐帧 reference_ns 是映射到该参考时钟的十进制整数字符串，time_source 必须为 corrected。窗口取 floor(1e9 × 允许像移 / 速度上界) 纳秒。时间模式要求所有列出的相机到齐，按严格单调顺序先最大化组数，再最小化各组跨度之和。全局并列保留候选，不自动选帧。单个时间连通区超过 4096 个有效组合会停止，请核实速度、缩小预算或按真实采集段拆分。
 - dataset_pair 只供检查有公开配对依据的图集，提供 pair_source 和逐帧 pair_id。不能证明曝光同步，不可用于拟合。
 - 预检只检查配对元数据。求姿态还需顶层 target（P06 模板）、profiles 和逐帧 path，可用 sha256 锁定每张原图。profiles 以相机 ID 为键，每项给出单目 result.json 的 path、对应 run_id 作为 profile_id，以及文件字节的 sha256。输入路径相对清单，结果中的观测路径相对 rig.json。禁止同一照片重复进入清单。
-- 输出 rig.json 保存清单、内参快照、组、未配原因、原始像素、米制板点、候选矩阵与误差。复用时检查结果校验和、图片、模板、内参、相机与算法版本，跨组投票重新计算。未知时间用 null 表示。普通棋盘只给局部网格姿态。已选姿态数包含局部解，可拟合组还需要可靠配对及至少两路方向与实测尺寸均确认的 fit 观测。本阶段不导出相机间外参。
+- 输出 rig.json 保存清单、内参快照、组、未配原因、原始像素、米制板点、候选矩阵与误差。复用时检查结果校验和、图片、模板、内参、相机与算法版本，跨组投票重新计算。未知时间用 null 表示。普通棋盘只给局部网格姿态。已选姿态数包含局部解，可拟合组还需要可靠配对及至少两路方向与实测尺寸均确认的 fit 观测。M01 的 rig.json 是 M02 的输入，尚不包含相机间外参。
+
+## 多目外参 → 同步组与板姿态 → 双目求解与导出
+
+### 自有采集
+
+1. 先分别用单目工作台或 CLI 标定两路内参，保存各自的 result.json。把路径、run_id 和 SHA-256 按上一节写入 profiles。内参独立估计，可选择不同投影模型。留出图像不得用于训练内参或挑选参数。自有清单需自行核对内参采集来源。
+2. 使用可靠的触发号、停稳姿态号或修正时间配对。清单仅列两台相机。使用已测量、方向已确认的编码板，在 target 中记录 measured_feature_mm 与 measurement_source。准备姿态有变化的 fit 组，另外预留 holdout 组。至少 3 个通过筛查的拟合组，两个方向都必须有可评分的留出组。这是运行条件，设备验收还需要足够的姿态覆盖和基线复测。
+3. 在“同步组与板姿态”中检测并求姿态，或打开已有 rig.json。进入“双目求解与导出”，可输入独立测得的相机光心间距（毫米），点击“联合求解”。缺少实测值时保留空值。基线差按估计值减实测值计算，复测值不参与优化。
+4. 点留出组查看目标图像，绿色圆圈标示原始观测，橙色线段表示从观测到预测的偏差，显示长度放大 10 倍。交换方向会改用另一路的源图姿态重新展示该方向的评分。点击“导出双向结果”并填写新目录名。
+
+```powershell
+$cli = "build/win-release/bin/calib_cli.exe"
+& $cli rig-groups --config my-rig.json --output runs/observed
+& $cli rig-pair --input runs/observed --output runs/pair
+# 另有实测基线时，将测量值存入 $measuredMm 后执行
+& $cli rig-pair --input runs/observed --output runs/compared --baseline-mm $measuredMm
+```
+
+pair.json 保存 profile 快照、标定板、同步方式、输入摘要、初始化权重、排除原因、逐组板姿态、稳健代价与基线。directions 中的 4×4 matrix 左乘 from 坐标系下的齐次列向量得到 to 坐标，平移以米计。boards 中的矩阵将板坐标变换到第一台相机。per_group 包含源图姿态和目标图的预测、观测像素。预测只使用源相机解出的姿态。目标相机只贡献评分点，其板姿态不参与该方向的预测。输出拒绝覆盖，发布前回读检查两方向互逆。
+
+### 公开配对图的算法复现
+
+在源码根目录另开新实验。下列脚本重新训练两路内参，保留最后 10 对作双向预测，生成可直接在桌面打开的 runs/pair-review/prepared/rig.json 和命令行结果 runs/pair-review/pair/pair.json。
+
+```powershell
+python scripts/fetch_photos.py
+python scripts/accept_rig.py --cli build/win-release/bin/calib_cli.exe --pair --out runs/pair-review
+build/win-release/bin/calib_cli.exe rig-pair --input runs/pair-review/prepared --output runs/pair-replay --dataset-review
+```
+
+图集复现只接受 dataset_pair 的 inspection 帧。两路在同一组内必须使用相同的 review_partition，分别为 development 与 evaluation。仅支持两台相机大致同向且行方向近水平的完整非方形棋盘，每张图独立统一列递增方向。不能沿用 M01 使用全部图像训练内参的旧清单。输出带有 dataset_review 和 nominal_scale_sync_unknown 标记，禁止输入实测基线作比较。

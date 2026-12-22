@@ -58,3 +58,10 @@
 - cmake --preset win-release 后运行 cmake --build --preset win-release --parallel 1 -- /nr:false。ctest --preset win-release -L '^M01$' --no-tests=error --output-on-failure --output-log build/v2-m01-final.log 通过 4/4。补充重复原图和损坏缓存拒绝测试后，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m01-full.log 为 31 通过、0 失败、0 跳过。
 - 设置 VCPKG_ROOT 后运行 ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M01-win64。包内 calib_cli.exe 分别用 scripts/accept_rig.py 和 scripts/accept_mono.py 的 --cli 指定，--out 目录为 runs/v2-m01-packaged 和 runs/v2-m01-mono。复跑用新目录。实拍与限制见 M01-REAL.md。ZIP 解压后限制 PATH，检查启动、依赖、PDF、时钟、实拍检测、组预检均通过。
 - 下一条命令 ctest --preset win-release -L '^M01$' --no-tests=error --output-on-failure。接 M02 双目最小闭环。锁定不同内参，求相对位姿初值并联合细化外参与每组板姿态。实拍验收需可核验的配对依据、测量尺寸和基线、能确定物理朝向的板、多姿态拟合与独立留出。公开图集的 inspection 不得转为 fit。
+
+## M02 双目最小闭环
+
+- 从 M01 的 e863443 继续。ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-resume-m01.log -L '^M01$' 为 4 通过、0 失败、0 跳过。新增实拍测试首先复现旧 CLI 不支持 rig-pair。初次 M02_Pair 内有 1 个测试失败，测试夹具缺少靶标类型，修正后 3 个数学用例通过。
+- cmake --preset win-release 后运行 cmake --build --preset win-release --parallel 1 -- /nr:false。先构建 calib_cli 和 mono_tests，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m02-core.log -L '^M02$' 为 2/2。加入桌面后同命令日志改为 build/v2-m02-final.log，3 通过、0 失败、0 跳过。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M02-win64。python scripts/accept_rig.py --cli dist/CalibStudio-2.0-M02-win64/calib_cli.exe --pair --out runs/v2-m02-packaged。python scripts/accept_mono.py --cli dist/CalibStudio-2.0-M02-win64/calib_cli.exe --out runs/v2-m02-mono。复跑换新目录。设备证据不足，M02 状态 implemented，E02 blocked。详见 M02-REAL.md。
+- ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m02-full.log 为 34 通过、0 失败、0 跳过。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M02$'。接 M03 共视图初始化，先测试链式连通、断边拒绝与恢复冗余，保留每边证据与初值路径。实际四目采集未提供。
