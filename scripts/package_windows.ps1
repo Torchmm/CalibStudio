@@ -12,8 +12,13 @@ $vs=& "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -
 $crt=Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory | Select-Object -First 1
 if(!$crt){throw "VC143 CRT missing"}
 Copy-Item "$($crt.FullName)/*.dll" $Out
+foreach($dir in "bridges","bridges/ros1","bridges/ros2"){
+ New-Item -ItemType Directory -Path "$Out/$dir" | Out-Null
+ Copy-Item "$bin/$dir/*.py" "$Out/$dir"
+}
+Copy-Item "$bin/bridges/requirements.txt" "$Out/bridges"
 Copy-Item docs/mono/*.md $Out
-Copy-Item docs/progress/rig.example.json,docs/progress/target.example.json,docs/progress/checkerboard.example.json,docs/progress/transform.example.json,docs/progress/PROJECTS.md,docs/progress/D01-CHANNELS.md,docs/progress/D02-NOISE.md,docs/progress/win-release.lock.json $Out
+Copy-Item docs/progress/rig.example.json,docs/progress/target.example.json,docs/progress/checkerboard.example.json,docs/progress/transform.example.json,docs/progress/PROJECTS.md,docs/progress/D01-CHANNELS.md,docs/progress/D02-NOISE.md,docs/progress/D03-CLOUD.md,docs/progress/D04-BRIDGE.md,docs/progress/win-release.lock.json $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){
  $licenses=Get-Item "$Out/licenses"

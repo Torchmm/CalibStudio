@@ -5,6 +5,8 @@
 #include "storage/DependencyGraph.hpp"
 #include "storage/RunStore.hpp"
 #include "streams/ImageSource.hpp"
+#include "streams/PcdReader.hpp"
+#include "streams/BridgeReader.hpp"
 #include "time/Diagnostics.hpp"
 #include "vi/Allan.hpp"
 #include "app/TransformService.hpp"
@@ -48,6 +50,9 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli bridge-read --input BRIDGE_DIR\n"
+               "calib_cli cloud-index --config INPUT.json --output NEW_DIR\n"
+               "calib_cli cloud-block --input INDEX --scan N --block N\n"
                "calib_cli allan --config INPUT.json --output NEW_DIR\n"
                "calib_cli channels --config INPUT.json --output NEW_DIR\n"
                "calib_cli rig-export --input PREPARED --bundle BUNDLE --reference ID --cameras A B --output "
@@ -74,6 +79,35 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "bridge-read") {
+            if (args.size() != 4 || args[2] != "--input")
+                throw std::invalid_argument("bridge-read --input BRIDGE_DIR");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            std::cout << studio::verifyBridge(fs::u8path(args[3]), job).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "cloud-index") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("cloud-index --config INPUT.json --output NEW_DIR");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto file = fs::u8path(args[3]);
+            auto report =
+                studio::indexCloud(J::parse(bytes(file)), file.parent_path(), fs::u8path(args[5]), job);
+            std::cout << report.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "cloud-block") {
+            if (args.size() != 8 || args[2] != "--input" || args[4] != "--scan" || args[6] != "--block")
+                throw std::invalid_argument("cloud-block --input INDEX --scan N --block N");
+            auto dir = fs::u8path(args[3]);
+            auto points = studio::cloudBlock(dir, studio::openCloud(dir), studio::parseTime(args[5]),
+                                             studio::parseTime(args[7]), job);
+            J rows = J::array();
+            for (auto &point : points)
+                rows.push_back(studio::describePoint(point));
+            std::cout << J{{"points", std::move(rows)}}.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "allan") {
             if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
                 throw std::invalid_argument("allan --config INPUT.json --output NEW_DIR");

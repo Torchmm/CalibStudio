@@ -24,8 +24,8 @@ M05,双目校正与独立验证,M04,implemented,src/rig/StereoRectifier.cpp src/
 M06,多目交互与归档,M05 T10,implemented,src/gui/RigGraph.cpp src/gui/RigScene.cpp src/gui/RigAdjustment.cpp src/export/RigIO.cpp,M06_Archive M02_real M02_ui,docs/progress/M06-REAL.md build/v2-m06-final.log,待四目实机断桥恢复与跨采集复测,D01 通道和时间质检
 D01,通道和时间质检,P03 P05,implemented,src/streams/CsvReader.cpp src/time/Diagnostics.cpp src/gui/Timeline.cpp,D01_cli D01_real D01_ui,docs/progress/D01-CHANNELS.md build/v2-d01-final.log,真实跨通道同步及主机批量时间待核对,D02 噪声与静止分析
 D02,噪声与静止分析,D01,implemented,src/vi/Allan.cpp src/vi/ImuProfile.cpp src/gui/ImuNoise.cpp,D02_Allan D02_cli D02_real D02_ui,docs/progress/D02-NOISE.md build/v2-d02-final.log,缺可识别游走主导区的长稳定实测。原始尺度有告警,D03 点云读取和索引
-D03,点云读取和索引,P03 P05,todo,,,,,"核对 streams/PcdReader.cpp, streams/PointTime.cpp, gui/CloudViewer.cpp"
-D04,机器人操作系统数据桥,D01 D03,todo,,,,,"核对 ../bridges/ros1/, ../bridges/ros2/, streams/BridgeReader.cpp"
+D03,点云读取和索引,P03 P05,implemented,src/streams/PcdReader.cpp src/streams/PointTime.cpp src/gui/CloudViewer.cpp,D03_cli D03_real D03_ui,docs/progress/D03-CLOUD.md build/v2-d03-final.log,缺真实逐点时刻和不同扫描模式的硬件复测,D04 机器人操作系统数据桥
+D04,机器人操作系统数据桥,D01 D03,implemented,bridges/bag.py bridges/ros1 bridges/ros2 src/streams/BridgeReader.cpp src/gui/BagImport.cpp,D04_real D04_ui scripts/accept_tum_bag.py,docs/progress/D04-BRIDGE.md build/v2-d04-repeat.log,缺设备直接生成的 ROS 2 与 Livox 记录,D05 时差扫描与可视化
 D05,时差扫描与可视化,D01 T09,todo,,,,,"核对 time/LagSearch.cpp, gui/LagPlot.cpp"
 D06,连续时间公共引擎,D02 P05,todo,,,,,"核对 trajectory/Spline.cpp, trajectory/ImuFactors.hpp, trajectory/TimeSupport.cpp"
 V01,视觉运动和自动粗对齐,D05 M01,todo,,,,,"核对 vi/VisualMotion.cpp, vi/HandEyeSeed.cpp"

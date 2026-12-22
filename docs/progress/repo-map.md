@@ -18,6 +18,8 @@
 |rig / validation / export / gui|src/rig/RigInitializer.cpp、RigBundle.cpp、StereoRectifier.cpp，src/validation/RigChecks.cpp 和 src/export/RigIO.cpp，src/gui/RigGraph.cpp、RigAdjustment.cpp、StereoCheck.cpp、RigScene.cpp|rig-graph、rig-bundle、rig-check、rig-export，M03_Graph 至 M06_Archive、M02_real、M02_ui，见 M06-REAL.md|
 |streams / time / gui|src/streams/CsvReader.cpp、src/time/Diagnostics.cpp、src/gui/Timeline.cpp|channels，D01_cli、D01_real、D01_ui，见 D01-CHANNELS.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
+|streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|
+|bridges / streams / gui|bridges/bag.py、src/streams/BridgeReader.cpp、src/gui/BagImport.cpp|bridge-read，D04_real、D04_ui、accept_tum_bag.py，见 D04-BRIDGE.md|
 |数据与交接|data/sample 13 张、data/wide 和 data/wide-right 各 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
 |原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
 

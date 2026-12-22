@@ -1,6 +1,8 @@
 #include "gui/MainWindow.hpp"
 #include "gui/Timeline.hpp"
 #include "gui/ImuNoise.hpp"
+#include "gui/CloudViewer.hpp"
+#include "gui/BagImport.hpp"
 #include "gui/ImportWizard.hpp"
 #include <QtTest>
 #include "gui/RigInspector.hpp"
@@ -28,6 +30,61 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void bag() {
+        MainWindow w;
+        BagImport dialog(&w);
+        dialog.show();
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        dialog.scan({qEnvironmentVariable("D04_BAG")});
+        auto topics = dialog.findChild<QTableWidget *>("bagTopics");
+        QTRY_COMPARE_WITH_TIMEOUT(topics->rowCount(), 6, 15000);
+        for (int i = 0; i < topics->rowCount(); ++i) {
+            if (topics->item(i, 0)->text() == "/other")
+                QCOMPARE(topics->item(i, 0)->checkState(), Qt::Unchecked);
+            if (topics->item(i, 0)->text() == "/gyro")
+                topics->item(i, 2)->setText("sensorImu");
+        }
+        capture(dialog, "bag");
+        auto folder = root.filePath("converted");
+        dialog.convert(folder);
+        auto label = dialog.findChild<QLabel *>("bagStatus");
+        QTRY_VERIFY_WITH_TIMEOUT(label->text().contains("124"), 20000);
+        QVERIFY(QFileInfo::exists(folder + "/sensorImu/imu.csv"));
+        capture(dialog, "bag-read");
+    }
+    void cloud() {
+        auto input = qEnvironmentVariable("D03_REAL");
+        if (!QFileInfo::exists(input))
+            QSKIP("BLOCKED_REAL_DATA PCL LMS400");
+        MainWindow w;
+        w.show();
+        w.findChild<QPushButton *>("nav3")->click();
+        QVERIFY(w.findChild<QPushButton *>("cloudReview")->isVisible());
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        CloudViewer dlg(&w);
+        dlg.show();
+        auto dir = root.filePath("cloud");
+        dlg.read(input, dir);
+        auto status = dlg.findChild<QLabel *>("cloudStatus");
+        auto label = dlg.findChild<QLabel *>("cloudCount");
+        QTRY_VERIFY_WITH_TIMEOUT(label->text().contains("460400"), 30000);
+        QVERIFY(status->text().contains("静态"));
+        auto color = dlg.findChild<QComboBox *>("cloudColor");
+        color->setCurrentIndex(1);
+        capture(dlg, "cloud");
+        auto blocks = dlg.findChild<QComboBox *>("cloudBlocks");
+        QCOMPARE(blocks->count(), 30);
+        blocks->setCurrentIndex(1);
+        QTRY_VERIFY_WITH_TIMEOUT(label->text().contains("16384"), 6000);
+        CloudViewer restored(&w);
+        restored.show();
+        restored.read(dir + "/cloud.json", {});
+        QTRY_VERIFY_WITH_TIMEOUT(restored.findChild<QLabel *>("cloudCount")->text().contains("460400"),
+                                 10000);
+        QVERIFY(openCloud(fs::u8path(dir.toStdString())).at("dynamic_eligible") == false);
     }
     void noise() {
         auto input = qEnvironmentVariable("D01_REAL");

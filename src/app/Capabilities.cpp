@@ -32,9 +32,12 @@ mono::J capabilities() {
                   {"rig_export", true},
                   {"channels", true},
                   {"allan", true},
+                  {"cloud_index", true},
+                  {"bridge_read", true},
                   {"rig", false},
                   {"vi", false},
                   {"lvi", false}}},
+                {"external_bridge_probe", "python bridges/bag.py doctor"},
                 {"bridges", {{"ros1", false}, {"ros2", false}, {"kalibr", false}, {"ikalibr", false}}}};
 #ifdef STUDIO_QT
     result["dependencies"]["Qt"] = STUDIO_QT;

@@ -95,3 +95,13 @@
 - D01 基线 3/3。旧 CLI 拒绝 allan。重配后修正局部函数命名冲突，单进程构建通过。ctest --preset win-release --no-tests=error --output-on-failure -R 'D02_Allan|D02_cli' 为 2/2，-R D02_ui 为 1/1。实测命令见 D02-NOISE.md，复跑改用 runs/d02-verified。目录含静止片段、单位、斜率范围及原始指纹。补充 D01 重新打开清单与 D02 重算，修改输入指纹时阻止复用。
 - $env:D01_REAL=(Resolve-Path runs/d01-tum/request.json).Path，$env:D02_COMPARE=(Resolve-Path runs/d02-verified/noise.json).Path，ctest --preset win-release --no-tests=error --output-on-failure -L '^D0[12]$' 为 7 通过、0 失败、0 跳过。见 build/v2-d02-{first,ui,final}.log 与 build/win-release/p04-noise.png。实测六轴白噪声，缺随机游走主导区。仍需尺度核对和独立动态复采。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-D02-win64。压缩包 91 项，SHA-256 为 1eb1da4737bbaf2bfeba30e3289b85aa7d95da19edc8b1bba6c155b4df18fedc。隔离 PATH 后启动、依赖清单和静止段复算与 CLI 存档一致。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D02$'，继续 D03。
+
+## D03 点云读取与索引
+
+- D01–D02 基线 7/7，旧 CLI 不支持 cloud-index。重配并构建后 ctest --preset win-release --no-tests=error --output-on-failure -R D03_cli 通过 1/1。首次运行 scripts/accept_cloud.py 在源文件长度断言失败，确认真实压缩流后有 3870 个零字节。加入有界兼容和损坏反例后 -R D03_cli 与 -R D03_ui 各 1/1。补充时间跨度预检并重构建后 -L '^D03$' 为 3 通过、0 失败、0 跳过。见 build/v2-d03-{cli,cli2,ui,final}.log。
+- 数据、复核命令与限制见 D03-CLOUD.md。证据 runs/d03-lms/cloud.json、build/win-release/p04-cloud.png。公开点云仅能验证静态场景。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D03$'，继续 D04。
+
+## D04 离线 ROS 数据桥
+
+- D03 基线 3/3。原程序不支持 bridge-read。单进程构建后 python scripts/accept_bag.py --cli build/win-release/bin/calib_cli.exe --out runs/d04-repeat 验证三种容器各 124 条。ctest --preset win-release --no-tests=error --output-on-failure -L '^D04$' 初测 0/2。SQLite URI 遇沙箱临时路径中的 # 发生截断，复现后将测试录制目录改至 build，加入分片测试。复跑 2 通过、0 失败、0 跳过，见 build/v2-d04-{first,repeat}.log，截图 build/win-release/p04-bag-read.png。
+- 另运行 scripts/accept_tum_bag.py 检查官方校正序列 12421 条图像和 IMU 消息。实测命令见 D04-BRIDGE.md 和 runs/d04-tum1/evidence.json。独立设备 ROS 2 和 Livox 实录仍缺。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D04$'，继续 D05。
