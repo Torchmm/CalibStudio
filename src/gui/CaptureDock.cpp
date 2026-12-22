@@ -1,4 +1,5 @@
 #include "CaptureDock.hpp"
+#include "AcquisitionWizard.hpp"
 #include "capture/Recorder.hpp"
 namespace studio {
 namespace {
@@ -118,6 +119,12 @@ CaptureDock::CaptureDock(QWidget *parent) : QDialog(parent), spec{{"channels", J
     split->addWidget(right);
     split->setSizes({460, 615});
     outer->addWidget(split, 1);
+    wizard = new AcquisitionWizard(this);
+    outer->addWidget(wizard);
+    wizard->command = [this](QByteArray cmd) {
+        if (busy())
+            proc->write(cmd);
+    };
     auto note =
         new QLabel("主机接收与设备时间分别保留。RTSP 解码时间不代表曝光。未验证硬同步。暂停和掉线会分段。");
     note->setWordWrap(true);
@@ -194,6 +201,7 @@ CaptureDock::CaptureDock(QWidget *parent) : QDialog(parent), spec{{"channels", J
         spec["session"] = session->text().toStdString();
         spec["task"] = task->currentText().toStdString();
         QSaveFile out(path);
+        wizard->apply(spec);
         auto body = QByteArray::fromStdString(spec.dump(2));
         if (!out.open(QIODevice::WriteOnly) || out.write(body) != body.size() || !out.commit())
             status->setText("保存失败");
@@ -262,6 +270,7 @@ void CaptureDock::reject() {
 }
 void CaptureDock::refresh() {
     setup->setEnabled(!busy());
+    wizard->active(busy() && !discovery);
     preview->setEnabled(!busy() && !spec.at("channels").empty());
     record->setEnabled(preview->isEnabled());
     pause->setEnabled(busy() && !discovery);
@@ -290,11 +299,13 @@ void CaptureDock::render() {
 void CaptureDock::showSelected() {
     int i = table->currentRow();
     if (i < 0 || i >= int(spec.at("channels").size())) {
+        wizard->selected({});
         properties->clear();
         display->setText("请选择通道");
         return;
     }
     auto id = table->item(i, 0)->text();
+    wizard->selected(id);
     if (previews.contains(id))
         display->setPixmap(QPixmap::fromImage(previews[id])
                                .scaled(display->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
@@ -396,6 +407,7 @@ void CaptureDock::load(QString path) {
         }
         session->setText(textOf(r.at("session")));
         task->setCurrentText(textOf(r.at("task")));
+        wizard->configure(r);
         spec = std::move(r);
         render();
         status->setText(path);
@@ -408,6 +420,12 @@ void CaptureDock::start(QString target) {
         return;
     spec["task"] = task->currentText().toStdString();
     spec["session"] = session->text().toStdString();
+    try {
+        wizard->begin(spec, !target.isEmpty());
+    } catch (const std::exception &e) {
+        status->setText(QString::fromUtf8(e.what()));
+        return;
+    }
     dest = target;
     discovery = false;
     if (staged.isOpen())
@@ -438,6 +456,16 @@ void CaptureDock::dispatch(const J &m) {
         return;
     }
     auto event = textOf(m.at("event"));
+    wizard->observe(m);
+    if (event == "materializing") {
+        pause->setEnabled(false);
+        stop->setEnabled(false);
+        wizard->active(false);
+        status->setText("正在核验并生成可回放数据集…");
+        return;
+    }
+    if (event == "dataset" || event == "mark" || event == "gap")
+        return;
     if (event == "pause" || event == "resume") {
         paused = event == "pause";
         status->setText(paused ? "已暂停" : "正在采集");

@@ -1,11 +1,10 @@
 #include "time/LagSearch.hpp"
 #include "rig/TargetPose.hpp"
 #include "rig/RigGeometry.hpp"
-#include "target/TargetRegistry.hpp"
+#include "target/KalibrGrid.hpp"
 #include "core/CalibrationService.hpp"
 namespace studio {
 using namespace mono;
-namespace {
 View kalibrTags(const cv::Mat &image, const Target &target) {
     // The Kalibr print has increasing row IDs upward. OpenCV emits tag
     // corners starting at the lower right on this layout.
@@ -45,6 +44,7 @@ View kalibrTags(const cv::Mat &image, const Target &target) {
     }
     return view;
 }
+namespace {
 // A plane induces a homography only after removing lens distortion.
 View planeInliers(const View &v, const Camera &camera) {
     if (v.ids.size() < 12)

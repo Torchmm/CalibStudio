@@ -1,6 +1,7 @@
 #pragma once
 #include "MonoWorkspace.hpp"
 namespace studio {
+class AcquisitionWizard;
 class CaptureDock final : public QDialog {
   public:
     explicit CaptureDock(QWidget *);
@@ -10,6 +11,7 @@ class CaptureDock final : public QDialog {
     void reject() override;
 
   private:
+    AcquisitionWizard *wizard;
     J spec;
     QProcess *proc;
     QByteArray pending, errors;

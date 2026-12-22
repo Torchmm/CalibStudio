@@ -1,5 +1,6 @@
 #include "core/CalibrationService.hpp"
 #include "capture/Recorder.hpp"
+#include "capture/Coach.hpp"
 #ifdef _WIN32
 #include <io.h>
 #include <fcntl.h>
@@ -69,6 +70,8 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli capture-dataset --input RECORDING --output NEW_DIR\n"
+               "calib_cli dataset-read --input DATASET\n"
                "calib_cli devices\n"
                "calib_cli capture-ingest --config SESSION.json --output NEW_DIR\n"
                "calib_cli capture-read --input RECORDING\n"
@@ -128,6 +131,17 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "capture-dataset" || args[1] == "dataset-read") {
+            bool save = args[1] == "capture-dataset";
+            if (args.size() != (save ? 6 : 4) || args[2] != "--input" || (save && args[4] != "--output"))
+                throw std::invalid_argument("invalid dataset arguments");
+            auto path = fs::u8path(args[3]);
+            auto result = save ? studio::capture::materialize(path, fs::u8path(args[5]), job)
+                               : studio::capture::readDataset(path, job);
+            result.erase("files");
+            std::cout << result.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "devices" && args.size() == 2) {
             std::cout << studio::capture::devices().dump() << std::endl;
             return 0;

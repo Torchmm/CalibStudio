@@ -49,7 +49,7 @@ J06,退化与可观测性,J02,implemented,src/validation/Observability.cpp src/v
 J07,外部联合对照,J01 D04,implemented,bridges/ikalibr/bridge.py src/export/ExternalRun.cpp,J07_cli,docs/progress/J07-EXTERNAL.md build/v2-j07-final.log,两包预检后阻断。缺 ROS1 与 COLMAP 实际外部求解与回放,J08 独立联合验收
 J08,独立联合验收,J03 J04 J05 J06,implemented,src/validation/JointChecks.cpp src/export/JointReport.cpp src/gui/LviWorkspace.cpp,J08_cli J05_ui,docs/progress/J08-CHECK.md build/v2-j08-final.log,已读回四路双侧留出和消融。缺同机独立静态与跨次实录,U01 设备录制
 U01,设备发现和录制,P04 D04,implemented,src/capture/DeviceRegistry.cpp src/capture/Recorder.cpp bridges/live.py src/gui/CaptureDock.cpp,U01_cli U01_bridge U01_ui,docs/progress/U01-CAPTURE.md build/v2-u01-second.log,回放测试通过。宿主相机数为零。缺 RTSP ROS 与 Linux 真机测试,U02 实时采集指导
-U02,实时采集指导,U01 M06 V05 J05,todo,,,,,"核对 capture/Coach.cpp, gui/AcquisitionWizard.cpp"
+U02,实时采集指导,U01 M06 V05 J05,implemented,src/capture/Coach.cpp src/capture/Dataset.cpp src/gui/AcquisitionWizard.cpp,U02_real U02_cli U01_ui,docs/progress/U02-COACH.md build/v2-u02-final.log,缺硬件 E07。预览为抽样检查,U03 跨页联动
 U03,跨页联动和撤销,U02 J08,todo,,,,,"核对 gui/SelectionBus.cpp, gui/CompareDock.cpp, gui/TrustPanel.cpp"
 X01,原生结果和诊断,P03 T09,todo,,,,,"核对 export/NativeWriter.cpp, export/Readback.cpp, gui/ExportWizard.cpp"
 X02,自动报告与版本对比,X01 U03,todo,,,,,"核对 export/Report.cpp, gui/RunHistory.cpp"

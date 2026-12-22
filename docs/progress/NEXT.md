@@ -219,3 +219,7 @@
 ## U01 设备与录制
 
 - USB、RTSP、ROS 1/2 设备桥和分段录制、恢复、预览。TUM VI 回放 12421 条回读一致，实机 E07 未测。继续 U02。
+
+## U02 采集引导
+
+- 在 U01 基础上新增实时提示、选帧和数据集生成。ctest --preset win-release -L '^U0[12]$' -V 通过 5 失败 0 跳过 0。见 build/v2-u02-final.log 和 U02-COACH.md。缺 E07 真机。下一步 python -B tests/cli/U03.py build/win-release/bin/calib_cli.exe runs 验证复核索引。

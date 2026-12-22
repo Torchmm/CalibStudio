@@ -23,6 +23,7 @@ Copy-Item docs/progress/V0*.md $Out
 Copy-Item docs/progress/C0*.md $Out
 Copy-Item docs/progress/L0*.md $Out
 Copy-Item docs/progress/J0*.md $Out
+Copy-Item docs/progress/U0*.md $Out
 Copy-Item docs/progress/J07-*.json $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){

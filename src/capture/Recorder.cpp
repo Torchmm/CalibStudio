@@ -19,6 +19,8 @@ J safeSpec(const J &cfg) {
             "missing capture session or channels");
     auto mb = result.at("reserve_mb").get<long long>();
     require(mb > 0 && mb <= 1000000000, "invalid free space reserve");
+    if (cfg.contains("coach"))
+        result["coach"] = cfg.at("coach");
     std::set<string> names;
     std::regex safe("[A-Za-z][A-Za-z0-9_-]{0,63}");
     for (auto &c : cfg.at("channels")) {
@@ -70,6 +72,12 @@ struct Ledger {
             return;
         }
         auto &c = streams.at(e.at("id").get<string>());
+        if (type == "mark") {
+            require(c.spec.at("kind") == "image" && payload.empty() && e.at("sample").get<size_t>() < c.count,
+                    "invalid retained frame");
+            notice(e);
+            return;
+        }
         if (type == "disconnect" || type == "open" || type == "drop") {
             require(payload.empty(), "control payload");
             if (type != "drop")
@@ -97,7 +105,8 @@ struct Ledger {
             e.contains("device_ns") && e.at("device_ns").is_number_integer() && e.at("device_ns") > 0;
         if (c.spec.at("source") == "rtsp" || c.spec.at("source") == "usb")
             device = false;
-        Ns stamp = e.at(device ? "device_ns" : "host_ns");
+        bool original = !device && c.spec.at("source") == "replay" && e.contains("record_ns");
+        Ns stamp = e.at(device ? "device_ns" : original ? "record_ns" : "host_ns");
         std::optional<Ns> seq;
         if (e.contains("sequence") && e.at("sequence").is_number_integer())
             seq = e.at("sequence").get<Ns>();
@@ -110,7 +119,7 @@ struct Ledger {
             c.split = false;
         }
         e["segment"] = c.segments;
-        e["clock_source"] = device ? "device" : "host_receive";
+        e["clock_source"] = device ? "device" : original ? "record" : "host_receive";
         e["stamp_ns"] = stamp;
         if (c.last) {
             auto dt = subtractNs(stamp, *c.last);

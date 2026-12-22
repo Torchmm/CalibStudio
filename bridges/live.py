@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import queue
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -226,6 +225,28 @@ def discover(version):
     emit(topics=[dict(source=version,topic=k,message_type=v,kind=kind)
                  for k,values in topics for v in values for kind,names in ROS_TYPES.items() if v.split("/")[-1] in names])
 
+def cloud_preview(raw, scan):
+    # A preview carries only decimated xyz. The recorder always gets the original payload.
+    if scan["format"]=="livox":
+        data=json.loads(raw)["points"]
+        xyz=np.array([[p["x"],p["y"],p["z"]] for p in data[::max(1,len(data)//5000)]],dtype="<f4")
+    elif scan["format"]=="pointcloud2":
+        axes={f["name"]:f for f in scan["fields"]}
+        fields=[axes[k] for k in "xyz"]
+        scalar=">" if scan["is_bigendian"] else "<"
+        types=[scalar+{7:"f4",8:"f8"}[f["datatype"]] for f in fields]
+        dtype=np.dtype(dict(names=list("xyz"),formats=types,offsets=[f["offset"] for f in fields],
+                            itemsize=scan["point_step"]))
+        points=np.ndarray((scan["height"],scan["width"]),dtype=dtype,buffer=raw,
+                          strides=(scan["row_step"],scan["point_step"]))
+        p=points.reshape(-1)[::max(1,points.size//5000)]
+        xyz=np.column_stack([p[k] for k in "xyz"]).astype("<f4")
+        xyz*=scan.get("xyz_scale",1.)
+    else:
+        return None
+    return base64.b64encode(xyz.tobytes()).decode()
+
+
 def run(args):
     cfg=json.loads(args.config.read_bytes())
     specs={item["id"]:item for item in cfg["channels"]}
@@ -248,9 +269,11 @@ def run(args):
     q=queue.Queue(128)
     stop=threading.Event()
     paused=threading.Event()
+    automatic=cfg.get("coach",{}).get("automatic",True)
     counts={k:0 for k in specs}
     dropped={k:0 for k in specs}
     last={}
+    previous={}
     preview={}
     lock=threading.Lock()
     workers=[]
@@ -297,7 +320,10 @@ def run(args):
                 if line.strip()==b"stop":
                     stop.set()
                     return
-                if line.strip() in (b"pause",b"resume"):
+                if line.startswith(b"mark "):
+                    key,index=line.decode().strip().split()[1:]
+                    q.put((dict(event="mark",sample=int(index),id=key,host_ns=time.time_ns()),b""))
+                if line.strip() in (b"auto",b"manual",b"pause",b"resume"):
                     q.put((dict(event=line.strip().decode(),host_ns=time.time_ns()),b""))
     def store(msg,raw=b""):
         if proc:
@@ -315,7 +341,16 @@ def run(args):
                 store(dict(event="drop",id=key,count=count,host_ns=time.time_ns()))
                 emit(event="drop",id=key,count=count)
     def handle(msg,raw):
+        nonlocal automatic
         kind=msg["event"]
+        if kind in ("auto","manual"):
+            automatic=kind=="auto"
+            return
+        if kind=="mark":
+            if msg["id"] in specs and 0<=msg["sample"]<counts[msg["id"]]:
+                store(msg)
+                emit(**msg)
+            return
         if kind=="error":
             raise ValueError("reader failure: "+msg["reason"])
         if kind in ("pause","resume"):
@@ -323,6 +358,7 @@ def run(args):
                 store(msg)
                 (paused.set if kind=="pause" else paused.clear)()
                 last.clear()
+                previous.clear()
                 emit(event=kind)
             return
         if paused.is_set():
@@ -334,9 +370,20 @@ def run(args):
             emit(**msg)
             if kind=="disconnect":
                 last.pop(key,None)
+                previous.pop(key,None)
             return
         now=time.monotonic()
         last[key]=now
+        stamp=msg.get("device_ns") or msg.get("record_ns") or msg["host_ns"]
+        seq=msg.get("sequence")
+        if key in previous:
+            prev,number=previous[key]
+            dt=stamp-prev
+            if (dt<=0 or dt*1e-9*spec.get("expected_hz",0)>1.6
+                    or (seq is not None and number is not None and seq!=number+1)):
+                emit(event="gap",id=key,delta_ns=dt)
+        previous[key]=(stamp,seq)
+        msg["auto_select"]=automatic
         show=key not in preview or now-preview[key]>=.15
         if spec["kind"]=="image":
             if isinstance(raw,np.ndarray):
@@ -362,6 +409,10 @@ def run(args):
                 status["thumbnail"]=base64.b64encode(cv2.imencode(".jpg",thumb)[1]).decode()
             if spec["kind"]=="cloud":
                 status["bytes"]=len(raw)
+                try:
+                    status["xyz"]=cloud_preview(raw,msg["scan"])
+                except (ValueError, KeyError, TypeError):
+                    status["xyz"]=None
             emit(**status)
     def close(success):
         stop.set()
@@ -418,6 +469,10 @@ def run(args):
         close(False)
         raise
     close(True)
+    if proc:
+        emit(event="materializing")
+        dataset=subprocess.check_output([cli,"capture-dataset","--input",args.output,"--output",args.output/"dataset"])
+        emit(event="dataset",report=json.loads(dataset))
     emit(event="closed",counts=counts,recorded=bool(proc))
 
 

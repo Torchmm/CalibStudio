@@ -59,8 +59,19 @@ class ImportCheck : public QObject {
         writeFile(root / "timing.csv", "sequence,stamp_ns,header_ns,record_ns,source,path\n0,1000000001,"
                                        "1000000001,1000000003,header,frame.png\n");
         auto c = J{{"source", "replay"}, {"id", "cam0"}, {"kind", "image"}, {"clock", "test"}, {"path", "."}};
-        writeFile(root / "session.json",
-                  J{{"task", "mono"}, {"session", "回放验证"}, {"channels", J::array({c})}}.dump());
+        writeFile(root / "session.json", J{{"task", "mono"},
+                                           {"session", "回放验证"},
+                                           {"channels", J::array({c})},
+                                           {"coach",
+                                            {{"target",
+                                              {{"schema_version", 2},
+                                               {"board_id", "test"},
+                                               {"kind", "checkerboard"},
+                                               {"cols", 8},
+                                               {"rows", 6},
+                                               {"feature_mm", 30},
+                                               {"border_mm", 12}}}}}}
+                                             .dump());
         CaptureDock d(&w);
         d.show();
         d.load(tmp.path() + "/session.json");
@@ -73,6 +84,10 @@ class ImportCheck : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
         QVERIFY(QFile::exists(tmp.path() + "/已录制/capture.json"));
         QCOMPARE(rows->item(0, 3)->text(), QString("1"));
+        auto dataset = J::parse(bytes(root / fs::u8path("已录制/dataset/dataset.json")));
+        QVERIFY(dataset.at("coach").at("selected").at("cam0") == J::array({0}));
+        QVERIFY(d.findChild<QLabel *>("coachState")->text().contains("已生成数据集"));
+        QVERIFY(!d.findChild<QPushButton *>("captureKeep")->isEnabled());
         capture(d, "capture");
     }
     void jointProjection() {
