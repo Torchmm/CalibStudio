@@ -30,6 +30,8 @@ mono::J capabilities() {
                   {"rig_bundle", true},
                   {"rig_check", true},
                   {"rig_export", true},
+                  {"channels", true},
+                  {"allan", true},
                   {"rig", false},
                   {"vi", false},
                   {"lvi", false}}},

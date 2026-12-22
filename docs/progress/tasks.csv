@@ -22,8 +22,8 @@ M03,共视图初始化,M02,implemented,src/rig/ObservationGraph.cpp src/rig/RigI
 M04,多目全局平差,M03,implemented,src/rig/RigBundle.cpp src/rig/RigConstraints.cpp src/gui/RigAdjustment.cpp,M04_Bundle M02_real M02_ui,build/v2-m04-final.log docs/progress/NEXT.md,待实拍四目与独立内参先验复测,M05 双目校正与独立验证
 M05,双目校正与独立验证,M04,implemented,src/rig/StereoRectifier.cpp src/validation/RigChecks.cpp src/gui/StereoCheck.cpp,M05_Rectify M02_real M02_ui,build/v2-m05-final.log docs/progress/NEXT.md,待硬件基线差与四目独立闭环验证,M06 多目交互与归档
 M06,多目交互与归档,M05 T10,implemented,src/gui/RigGraph.cpp src/gui/RigScene.cpp src/gui/RigAdjustment.cpp src/export/RigIO.cpp,M06_Archive M02_real M02_ui,docs/progress/M06-REAL.md build/v2-m06-final.log,待四目实机断桥恢复与跨采集复测,D01 通道和时间质检
-D01,通道和时间质检,P03 P05,todo,,,,,"核对 streams/CsvReader.cpp, time/Diagnostics.cpp, gui/Timeline.cpp"
-D02,噪声与静止分析,D01,todo,,,,,"核对 vi/Allan.cpp, vi/ImuProfile.cpp, gui/ImuNoise.cpp"
+D01,通道和时间质检,P03 P05,implemented,src/streams/CsvReader.cpp src/time/Diagnostics.cpp src/gui/Timeline.cpp,D01_cli D01_real D01_ui,docs/progress/D01-CHANNELS.md build/v2-d01-final.log,真实跨通道同步及主机批量时间待核对,D02 噪声与静止分析
+D02,噪声与静止分析,D01,implemented,src/vi/Allan.cpp src/vi/ImuProfile.cpp src/gui/ImuNoise.cpp,D02_Allan D02_cli D02_real D02_ui,docs/progress/D02-NOISE.md build/v2-d02-final.log,缺可识别游走主导区的长稳定实测。原始尺度有告警,D03 点云读取和索引
 D03,点云读取和索引,P03 P05,todo,,,,,"核对 streams/PcdReader.cpp, streams/PointTime.cpp, gui/CloudViewer.cpp"
 D04,机器人操作系统数据桥,D01 D03,todo,,,,,"核对 ../bridges/ros1/, ../bridges/ros2/, streams/BridgeReader.cpp"
 D05,时差扫描与可视化,D01 T09,todo,,,,,"核对 time/LagSearch.cpp, gui/LagPlot.cpp"

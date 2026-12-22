@@ -5,6 +5,8 @@
 #include "storage/DependencyGraph.hpp"
 #include "storage/RunStore.hpp"
 #include "streams/ImageSource.hpp"
+#include "time/Diagnostics.hpp"
+#include "vi/Allan.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
 #include "rig/GroupBuilder.hpp"
@@ -46,6 +48,8 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli allan --config INPUT.json --output NEW_DIR\n"
+               "calib_cli channels --config INPUT.json --output NEW_DIR\n"
                "calib_cli rig-export --input PREPARED --bundle BUNDLE --reference ID --cameras A B --output "
                "NEW_DIR\n"
                "calib_cli rig-check --input PREPARED --bundle BUNDLE --cameras A B --output NEW_DIR "
@@ -70,6 +74,37 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "allan") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("allan --config INPUT.json --output NEW_DIR");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto file = fs::u8path(args[3]);
+            auto config = J::parse(bytes(file));
+            J result;
+            if (config.contains("profile")) {
+                if (config.contains("channels") || config.contains("window"))
+                    throw std::invalid_argument("select a profile or one static recording");
+                result = studio::importNoise(config.at("profile"));
+            } else {
+                auto data = studio::analyzeChannels(config, file.parent_path(), job);
+                if (data.streams.size() != 1)
+                    throw std::invalid_argument("one static stream required");
+                result = studio::noiseReport(data.streams[0], config.value("window", J::object()), job);
+            }
+            studio::saveNoise(result, fs::u8path(args[5]), job);
+            std::cout << result.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "channels") {
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("channels --config INPUT.json --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto data = studio::analyzeChannels(J::parse(bytes(file)), file.parent_path(), job);
+            studio::saveChannels(data, fs::u8path(args[5]), job);
+            std::cout << data.report.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "rig-export") {
             if (args.size() != 13 || args[2] != "--input" || args[4] != "--bundle" ||
                 args[6] != "--reference" || args[8] != "--cameras" || args[11] != "--output")

@@ -84,3 +84,14 @@
 
 - M05 基线 3/3。重新配置、单进程构建通过。ctest --preset win-release --no-tests=error --output-on-failure 分别加 -R M06_Archive、-R M02_real、-L '^M06$' 和不加过滤，分别为 1/1、1/1、3/3、38/38，均 0 失败、0 跳过。日志 build/v2-m06-{math,cli,final,full}.log。检查 build/win-release/p04-scene.png。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M06-win64。压缩包 SHA-256 为 ef159df47315279de93a1014ca3a4c0f3c40b92c408a49a8bb6d37f10bb55a8a，解压后隔离 PATH 复核 89 项、依赖、离屏启动和换参考导出。实拍命令、数据与验收缺口见 M06-REAL.md，E02 仍缺实测基线、同步和四目采集。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M06$'。继续 D01。
+
+## D01 通道和时间质检
+
+- M06 基线 3/3，全量 38/38。原程序运行 python tests/cli/D01.py build/win-release/bin/calib_cli.exe 拒绝 --config。重配并单进程构建后 ctest --preset win-release --no-tests=error --output-on-failure -R D01_cli 通过 1/1。真实数据准备与命令见 D01-CHANNELS.md。786430 条时间戳全部核对一致，尚缺真实多设备重启与批量到达样本。
+- 设置 $env:D01_REAL=(Resolve-Path runs/d01-tum/request.json).Path 后 ctest --preset win-release --no-tests=error --output-on-failure -L '^D01$' 首测和列宽调整后均 3 通过、0 失败、0 跳过。见 build/v2-d01-{first,final}.log、build/win-release/p04-timing-real.png、runs/d01-real/diagnostics.json。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D01$'，继续 D02。
+
+## D02 六轴噪声与静止分析
+
+- D01 基线 3/3。旧 CLI 拒绝 allan。重配后修正局部函数命名冲突，单进程构建通过。ctest --preset win-release --no-tests=error --output-on-failure -R 'D02_Allan|D02_cli' 为 2/2，-R D02_ui 为 1/1。实测命令见 D02-NOISE.md，复跑改用 runs/d02-verified。目录含静止片段、单位、斜率范围及原始指纹。补充 D01 重新打开清单与 D02 重算，修改输入指纹时阻止复用。
+- $env:D01_REAL=(Resolve-Path runs/d01-tum/request.json).Path，$env:D02_COMPARE=(Resolve-Path runs/d02-verified/noise.json).Path，ctest --preset win-release --no-tests=error --output-on-failure -L '^D0[12]$' 为 7 通过、0 失败、0 跳过。见 build/v2-d02-{first,ui,final}.log 与 build/win-release/p04-noise.png。实测六轴白噪声，缺随机游走主导区。仍需尺度核对和独立动态复采。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-D02-win64。压缩包 91 项，SHA-256 为 1eb1da4737bbaf2bfeba30e3289b85aa7d95da19edc8b1bba6c155b4df18fedc。隔离 PATH 后启动、依赖清单和静止段复算与 CLI 存档一致。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D02$'，继续 D03。

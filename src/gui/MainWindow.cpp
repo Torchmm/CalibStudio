@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "RigInspector.hpp"
+#include "Timeline.hpp"
 #include "ImportWizard.hpp"
 #include "TransformDialog.hpp"
 #include "TargetEditor.hpp"
@@ -162,6 +163,8 @@ MainWindow::MainWindow() {
     tools->addStretch();
     rigBtn = button(tools, "同步组与板姿态…", "rigGroups");
     connect(rigBtn, &QPushButton::clicked, this, [this] { RigInspector(this).exec(); });
+    timingBtn = button(tools, "IMU 时间质检…", "timeReview");
+    connect(timingBtn, &QPushButton::clicked, this, [this] { Timeline(this).exec(); });
     canvas = new Canvas;
     connect(button(tools, "适应"), &QPushButton::clicked, canvas, &Canvas::fit);
     for (int d : {-1, 1})
@@ -219,6 +222,7 @@ void MainWindow::selectPage(int id) {
     pages->setCurrentIndex(id ? 1 : 0);
     lvi->setVisible(id == 3);
     rigBtn->setVisible(id == 1);
+    timingBtn->setVisible(id >= 2);
     refresh();
     if (!id)
         mono->canvas->fit();
@@ -226,6 +230,7 @@ void MainWindow::selectPage(int id) {
 void MainWindow::refresh() {
     bool free = !mono->busy;
     rigBtn->setEnabled(free);
+    timingBtn->setEnabled(free);
     for (auto b : {create, load, mono->openBtn, mono->saveBtn, mono->projectMenu})
         b->setEnabled(free);
     dropZone->setVisible(mono->request.frames.empty());

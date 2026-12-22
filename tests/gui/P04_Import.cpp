@@ -1,4 +1,6 @@
 #include "gui/MainWindow.hpp"
+#include "gui/Timeline.hpp"
+#include "gui/ImuNoise.hpp"
 #include "gui/ImportWizard.hpp"
 #include <QtTest>
 #include "gui/RigInspector.hpp"
@@ -26,6 +28,77 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void noise() {
+        auto input = qEnvironmentVariable("D01_REAL");
+        if (!QFileInfo::exists(input))
+            QSKIP("BLOCKED_REAL_DATA TUM VI static2");
+        MainWindow w;
+        auto file = fs::u8path(input.toStdString());
+        Job job;
+        auto data =
+            std::make_shared<Channels>(analyzeChannels(J::parse(bytes(file)), file.parent_path(), job));
+        ImuNoise dlg(&w, data, 0);
+        dlg.show();
+        auto start = dlg.findChild<QSpinBox *>("noiseBegin");
+        start->setValue(300001);
+        auto run = dlg.findChild<QPushButton *>("noiseRun");
+        run->click();
+        auto save = dlg.findChild<QPushButton *>("noiseSave");
+        QTRY_VERIFY_WITH_TIMEOUT(save->isEnabled(), 20000);
+        auto table = dlg.findChild<QTableWidget *>("noiseAxes");
+        QCOMPARE(table->rowCount(), 6);
+        QCOMPARE(dlg.report().at("window").at("begin").get<int>(), 300000);
+        auto ref = qEnvironmentVariable("D02_COMPARE");
+        if (!ref.isEmpty())
+            QVERIFY(dlg.report() == J::parse(bytes(fs::u8path(ref.toStdString()))));
+        capture(dlg, "noise");
+        J old = dlg.report();
+        J changed = old;
+        changed["sha256"] = "bad";
+        QVERIFY_EXCEPTION_THROWN(dlg.load(changed), std::invalid_argument);
+        QVERIFY(!save->isEnabled());
+        dlg.load(old);
+        QTRY_VERIFY_WITH_TIMEOUT(save->isEnabled(), 10000);
+        QVERIFY(old == dlg.report());
+        table->selectRow(5);
+        start->setValue(1);
+        QVERIFY(!save->isEnabled());
+        run->click();
+        QTRY_VERIFY_WITH_TIMEOUT(start->isEnabled(), 10000);
+        QVERIFY(!save->isEnabled());
+        QCOMPARE(table->rowCount(), 0);
+    }
+    void timeline() {
+        MainWindow w;
+        w.show();
+        w.findChild<QPushButton *>("nav2")->click();
+        QVERIFY(w.findChild<QPushButton *>("timeReview")->isVisible());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile file(dir.filePath("imu.csv"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("t_ms,gx,gy,gz,vx,vy,vz\n");
+        for (int i = 0; i < 200; ++i)
+            file.write(QByteArray::number(i * 5 + (i >= 80 ? 20 : 0)) + ",0,0," +
+                       QByteArray::number(std::sin(i * .1)) + ",0,0,1\n");
+        file.close();
+        Timeline dlg(&w);
+        dlg.show();
+        J config = {{"channels", J::array({J{{"path", "imu.csv"}, {"id", "paired"}}})}};
+        dlg.analyze(config, dir.path());
+        auto table = dlg.findChild<QTableView *>("imuRows");
+        QTRY_VERIFY_WITH_TIMEOUT(table->model() && table->model()->rowCount() == 200, 10000);
+        dlg.findChild<QPushButton *>("nextEvent")->click();
+        QCOMPARE(table->currentIndex().row(), 80);
+        QCOMPARE(table->model()->index(80, 0).data().toInt(), 82);
+        capture(dlg, "timing");
+        if (!qEnvironmentVariableIsEmpty("D01_REAL")) {
+            auto input = qEnvironmentVariable("D01_REAL");
+            dlg.analyze(J::parse(bytes(fs::u8path(input.toStdString()))), QFileInfo(input).absolutePath());
+            QTRY_COMPARE_WITH_TIMEOUT(table->model()->rowCount(), 786430, 30000);
+            capture(dlg, "timing-real");
+        }
     }
     void pairReview() {
         MainWindow w;

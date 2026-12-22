@@ -13,7 +13,7 @@ $crt=Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory | S
 if(!$crt){throw "VC143 CRT missing"}
 Copy-Item "$($crt.FullName)/*.dll" $Out
 Copy-Item docs/mono/*.md $Out
-Copy-Item docs/progress/rig.example.json,docs/progress/target.example.json,docs/progress/checkerboard.example.json,docs/progress/transform.example.json,docs/progress/PROJECTS.md,docs/progress/win-release.lock.json $Out
+Copy-Item docs/progress/rig.example.json,docs/progress/target.example.json,docs/progress/checkerboard.example.json,docs/progress/transform.example.json,docs/progress/PROJECTS.md,docs/progress/D01-CHANNELS.md,docs/progress/D02-NOISE.md,docs/progress/win-release.lock.json $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){
  $licenses=Get-Item "$Out/licenses"
