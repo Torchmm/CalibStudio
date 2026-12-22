@@ -1,5 +1,6 @@
 #include "LiSolver.hpp"
 #include "validation/LiChecks.hpp"
+#include "validation/Observability.hpp"
 #include "PointPlaneFactor.hpp"
 #include "trajectory/SparseSolve.hpp"
 #include "vi/ViState.hpp"
@@ -247,7 +248,7 @@ J solve(const J &initial, const fs::path &base, Job &job, Extension *extension) 
             frozen.push_back(i);
     Bias bg(first, last, 1000000000, vector3(initial.at("rotation").at("gyro_bias_rad_s")));
     Bias ba(first, last, 1000000000, vector3(initial.at("translation").at("accelerometer_bias")));
-    J history = J::array(), info;
+    J history = J::array(), info, diagnostic;
     vector<Snapshot> candidates;
     int measured = 0;
     auto c = [](double value) { return Vec3::Constant(value); };
@@ -402,10 +403,72 @@ J solve(const J &initial, const fs::path &base, Job &job, Extension *extension) 
             }
             if (extension)
                 extension->interest(x, scales);
-            info = information(problem, x, scales);
-            if (planes.active)
-                info["conditioning"] =
-                    "fixed correspondences, shared planes marginalized; relative nuisance damping 1e-10";
+            if (!extension || !extension->omit.empty()) {
+                info = information(problem, x, scales);
+            } else {
+                job.check("消除轨迹与地图，分析外参与时差");
+                vector<ceres::ResidualBlockId> observations;
+                for (auto &f : extension->factors)
+                    if (f.role != "bias_walk")
+                        observations.push_back(f.block);
+                require(!observations.empty(), "no observations for spectrum");
+                auto data = validation::marginal(problem, x, scales, observations);
+                info = validation::marginal(problem, x, scales, {});
+                Extension::ParametersByName names = {
+                    {"R_I_L", state.q.coeffs().data()}, {"t_I_L", state.t.data()}, {"laser", &state.shift}};
+                extension->identify(names);
+                vector<string> labels, locked = {"camera_intrinsics", "gravity_norm"}, edges;
+                if (cfg.contains("rig"))
+                    locked.push_back("rig_geometry");
+                for (auto &[key, p] : names) {
+                    if (problem.IsParameterBlockConstant(p))
+                        locked.push_back(key);
+                    else if (problem.ParameterBlockSize(p) == 1 &&
+                             std::min(*p - problem.GetParameterLowerBound(p, 0),
+                                      problem.GetParameterUpperBound(p, 0) - *p) < 1.e-5)
+                        edges.push_back(key);
+                }
+                for (auto p : x) {
+                    auto it = std::find_if(names.begin(), names.end(),
+                                           [&](auto &entry) { return entry.second == p; });
+                    require(it != names.end(), "unnamed observable parameter");
+                    if (problem.ParameterBlockTangentSize(p) == 3)
+                        for (auto axis : {".x", ".y", ".z"})
+                            labels.push_back(it->first + axis);
+                    else
+                        labels.push_back(it->first);
+                }
+                diagnostic = validation::diagnose(data, info, labels, J::object());
+                vector<V> w, v, normals;
+                for (auto &s : selection)
+                    normals.push_back(s.normal);
+                for (auto &row : imu.rows)
+                    if (row.time >= first && row.time <= last) {
+                        auto s = path.at(row.time);
+                        if (s) {
+                            w.emplace_back(s->omega.x(), s->omega.y(), s->omega.z());
+                            v.emplace_back(s->v.x(), s->v.y(), s->v.z());
+                        }
+                    }
+                auto scene = validation::excitation(w, v, normals);
+                auto warnings = scene.at("warnings");
+                if (data.at("rank") != data.at("dimension"))
+                    warnings["rank"] = "检查弱方向，按提示补采后再求解";
+                if (!data.at("high_correlations").empty())
+                    warnings["correlation"] = "增加异向变速运动，分离强相关参数";
+                if (diagnostic.at("prior_dependent") == true)
+                    warnings["prior"] = "结果依赖偏置游走约束，核实噪声并补采静止段";
+                if (!edges.empty())
+                    warnings["boundary"] = "时差触边，检查时钟和搜索范围";
+                diagnostic.update(J{{"locked", locked},
+                                    {"boundary", edges},
+                                    {"motion", scene},
+                                    {"warnings", warnings},
+                                    {"fixed_padding", frozen},
+                                    {"prior_source", "bias random walk"},
+                                    {"scale_units", "1 degree / 10 mm / 1 ms"},
+                                    {"resampling", nullptr}});
+            }
         }
         history.push_back(std::move(summary));
     }
@@ -449,6 +512,11 @@ J solve(const J &initial, const fs::path &base, Job &job, Extension *extension) 
     checks(result);
     if (extension)
         result["additional_sensors"] = extension->report(path, job);
+    if (!diagnostic.is_null()) {
+        if (!diagnostic.at("warnings").empty())
+            result["usable"] = false;
+        result["observability"] = std::move(diagnostic);
+    }
     return result;
 }
 } // namespace studio::li

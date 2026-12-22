@@ -30,6 +30,9 @@
 |lvi|src/lvi/FeatureTracks.cpp、src/lvi/Landmarks.cpp、src/lvi/TrackFactor.hpp|lvi natural，J03_Rays、J03_cli，见 J03-NATURAL.md|
 |lvi|src/lvi/RigJoint.cpp、src/lvi/MultiSession.cpp|lvi sessions，J04_rig、J04_sessions，见 J04-RIG.md|
 |lvi / gui|src/lvi/MotionProjection.cpp src/gui/LviWorkspace.cpp|lvi-project，J05_Motion、J05_cli、J05_ui，见 J05-REVIEW.md|
+|validation / gui|src/validation/Observability.cpp src/validation/JointDiagnostics.cpp src/gui/WeakModes.cpp|scene-check、lvi-info，见 J06-OBSERVABILITY.md|
+|bridges / export|bridges/ikalibr/bridge.py src/export/ExternalRun.cpp|prepare、run、ikalibr-replay，见 J07-EXTERNAL.md|
+|validation / export / gui|src/validation/JointChecks.cpp src/export/JointReport.cpp src/gui/LviWorkspace.cpp|lvi-check、lvi-read、验收包，见 J08-CHECK.md|
 |validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|

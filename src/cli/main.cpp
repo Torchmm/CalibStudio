@@ -15,6 +15,9 @@
 #include "vi/ViSolver.hpp"
 #include "lvi/JointProblem.hpp"
 #include "lvi/MotionProjection.hpp"
+#include "export/ExternalRun.hpp"
+#include "validation/JointChecks.hpp"
+#include "validation/Observability.hpp"
 #include "validation/ViChecks.hpp"
 #include "validation/LcChecks.hpp"
 #include "li/LiSolver.hpp"
@@ -68,6 +71,12 @@ static int execute(vector<string> args) {
                "calib_cli kalibr-compare --input VI_DIR --external EXTERNAL_DIR --output NEW_DIR\n"
                "calib_cli vi-check --input VI_DIR [--compare OTHER_DIR] [--camera ID] [--rx-deg D ... "
                "--dx-mm MM ... --dt-ms MS]\n"
+               "calib_cli scene-check --config INPUT.json\n"
+               "calib_cli ikalibr-replay --input JOINT_DIR --external RUN --config REVIEW.json --output "
+               "NEW_DIR\n"
+               "calib_cli lvi-check --input JOINT_DIR --config CHECK.json --output NEW_DIR\n"
+               "calib_cli lvi-read --input REPORT_DIR --config ORIGINAL.json\n"
+               "calib_cli lvi-info --input JOINT_DIR [--config PRIOR_SIGMA.json]\n"
                "calib_cli lvi-project --input JOINT_DIR --config REVIEW.json --output NEW_DIR\n"
                "calib_cli lvi --config JOINT.json --output NEW_DIR\n"
                "calib_cli lvi-seed --config JOINT.json --output NEW_DIR\n"
@@ -179,6 +188,47 @@ static int execute(vector<string> args) {
                 }
             }
             std::cout << studio::vi::check(d, other, id, p).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "scene-check") {
+            if (args.size() != 4 || args[2] != "--config")
+                throw std::invalid_argument("scene-check --config INPUT.json");
+            auto p = fs::u8path(args[3]);
+            std::cout << studio::validation::inspectScene(J::parse(bytes(p)), p.parent_path(), job).dump()
+                      << std::endl;
+            return 0;
+        }
+        if (args[1] == "ikalibr-replay") {
+            if (args.size() != 10 || args[2] != "--input" || args[4] != "--external" ||
+                args[6] != "--config" || args[8] != "--output")
+                throw std::invalid_argument(
+                    "ikalibr-replay --input JOINT_DIR --external RUN --config REVIEW.json --output NEW_DIR");
+            auto path = fs::absolute(fs::u8path(args[7]));
+            auto candidate = studio::external::read(fs::u8path(args[5]));
+            auto r = studio::external::replay(studio::lvi::read(fs::u8path(args[3])), candidate,
+                                              J::parse(bytes(path)), path.parent_path(), job);
+            studio::lvi::writeProjection(r, fs::u8path(args[9]), job);
+            std::cout << r.data.at("difference").dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lvi-check" || args[1] == "lvi-read") {
+            bool save = args[1] == "lvi-check";
+            if (args.size() != (save ? 8 : 6) || args[2] != "--input" || args[4] != "--config" ||
+                (save && args[6] != "--output"))
+                throw std::invalid_argument("expected --input DIR --config JSON [--output NEW_DIR]");
+            auto input = fs::u8path(args[3]), config = fs::u8path(args[5]);
+            auto result = save ? studio::lvi::packCheck(input, config, fs::u8path(args[7]), job)
+                               : studio::lvi::readCheck(input, config, job);
+            std::cout << result.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lvi-info") {
+            if ((args.size() != 4 && args.size() != 6) || args[2] != "--input" ||
+                (args.size() == 6 && args[4] != "--config"))
+                throw std::invalid_argument("lvi-info --input JOINT_DIR [--config PRIOR_SIGMA.json]");
+            auto p = args.size() == 6 ? J::parse(bytes(fs::u8path(args[5]))) : J::object();
+            std::cout << studio::validation::report(studio::lvi::read(fs::u8path(args[3])), p).dump()
+                      << std::endl;
             return 0;
         }
         if (args[1] == "lvi-project") {

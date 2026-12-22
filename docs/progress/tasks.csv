@@ -45,9 +45,9 @@ J02,有靶共享轨迹联合求解,J01,implemented,src/lvi/JointProblem.cpp src/
 J03,无靶自然场景模式,J02,implemented,src/lvi/FeatureTracks.cpp src/lvi/Landmarks.cpp src/lvi/TrackFactor.hpp,J03_Rays J03_cli,docs/progress/J03-NATURAL.md build/v2-j03-ncc.log,原图跟踪数值测试通过。待实录与室内验收,J04 四目和跨次采集
 J04,四目和跨次采集,J02 V03 M06,implemented,src/lvi/RigJoint.cpp src/lvi/MultiSession.cpp,J04_rig J04_sessions,docs/progress/J04-RIG.md build/v2-j04-check.log build/v2-j04-offline.log,数值四目与时钟重启通过。缺实拍四目与无靶全路直接,J05 动态复核
 J05,动态投影与复核页,J02 C03 L04,implemented,src/lvi/MotionProjection.cpp src/gui/LviWorkspace.cpp,J05_Motion J05_cli J05_ui,docs/progress/J05-REVIEW.md build/v2-j05-final.log,数值复放已测。待同机实拍逐帧复核,J06 可观测性
-J06,退化与可观测性,J02,todo,,,,,"核对 validation/Observability.cpp, gui/WeakModes.cpp"
-J07,外部联合对照,J01 D04,todo,,,,,"核对 ../bridges/ikalibr/, export/ExternalRun.cpp"
-J08,独立联合验收,J03 J04 J05 J06,todo,,,,,"核对 validation/JointChecks.cpp, export/JointReport.cpp"
+J06,退化与可观测性,J02,implemented,src/validation/Observability.cpp src/validation/JointDiagnostics.cpp src/gui/WeakModes.cpp,J06_Observability J06_cli J04_sessions J05_ui,docs/progress/J06-OBSERVABILITY.md build/v2-j06-core.log build/v2-j06-ms.log,实录时间异常和裁剪单平面已检出。仍缺真实联合跨次独立性,J07 外部对照
+J07,外部联合对照,J01 D04,implemented,bridges/ikalibr/bridge.py src/export/ExternalRun.cpp,J07_cli,docs/progress/J07-EXTERNAL.md build/v2-j07-final.log,两包预检后阻断。缺 ROS1 与 COLMAP 实际外部求解与回放,J08 独立联合验收
+J08,独立联合验收,J03 J04 J05 J06,implemented,src/validation/JointChecks.cpp src/export/JointReport.cpp src/gui/LviWorkspace.cpp,J08_cli J05_ui,docs/progress/J08-CHECK.md build/v2-j08-final.log,已读回四路双侧留出和消融。缺同机独立静态与跨次实录,U01 设备录制
 U01,设备发现和录制,P04 D04,todo,,,,,"核对 capture/DeviceRegistry.cpp, capture/Recorder.cpp, gui/CaptureDock.cpp"
 U02,实时采集指导,U01 M06 V05 J05,todo,,,,,"核对 capture/Coach.cpp, gui/AcquisitionWizard.cpp"
 U03,跨页联动和撤销,U02 J08,todo,,,,,"核对 gui/SelectionBus.cpp, gui/CompareDock.cpp, gui/TrustPanel.cpp"

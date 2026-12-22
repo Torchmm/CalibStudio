@@ -78,6 +78,29 @@ class ImportCheck : public QObject {
         QVERIFY(!d.review().empty());
         QVERIFY(d.report().at("direct_count") == 4);
         QVERIFY(std::abs(d.report().at("camera_ms").get<double>() + 8) < .6);
+        auto weak = d.findChild<QPushButton *>("lviWeak");
+        QVERIFY(weak && weak->isEnabled());
+        weak->click();
+        auto view = d.findChild<QDialog *>("weakModes");
+        QVERIFY(view && view->isVisible());
+        auto selector = view->findChild<QComboBox *>("weakDirection");
+        QVERIFY(selector && selector->count() >= 3);
+        auto rows = view->findChild<QTableWidget *>("weakComponents");
+        QCOMPARE(rows->rowCount(), 15);
+        auto before = rows->item(0, 2)->text();
+        capture(*view, "weak");
+        selector->setCurrentIndex(selector->count() - 1);
+        QVERIFY(before != rows->item(0, 2)->text());
+        view->close();
+        auto pack = d.findChild<QPushButton *>("lviPackage");
+        QVERIFY(pack && pack->isEnabled());
+        d.packageTo(temp.path() + "/review");
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 60000);
+        QFile report(temp.path() + "/review/report.json");
+        QVERIFY(report.open(QIODevice::ReadOnly));
+        auto result = J::parse(report.readAll().toStdString());
+        QCOMPARE(result.at("projections").size(), size_t(4));
+        QVERIFY(!result.at("verified").get<bool>());
     }
     void laserInertial() {
         MainWindow w;

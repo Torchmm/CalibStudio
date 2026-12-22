@@ -1,4 +1,6 @@
 #include "LviWorkspace.hpp"
+#include "WeakModes.hpp"
+#include "validation/JointChecks.hpp"
 #include "lvi/MotionProjection.hpp"
 #include "lvi/JointProblem.hpp"
 #include <QtConcurrent>
@@ -72,7 +74,7 @@ struct Result {
 class LviWorkspace::Panel : public QWidget {
   public:
     std::shared_ptr<lvi::ProjectionReview> view;
-    QPushButton *config, *open, *run, *cancel, *undo, *reset, *save;
+    QPushButton *config, *open, *run, *cancel, *undo, *reset, *save, *weak, *package;
     QComboBox *segment, *camera, *mode;
     QLabel *info, *status, *metrics, *frame;
     QCheckBox *split;
@@ -121,7 +123,11 @@ LviWorkspace::LviWorkspace(QWidget *parent) : QDialog(parent), p(new Panel), doc
     p->config = button(bar, "原始配置…");
     p->run = button(bar, "联合求解…");
     p->open = button(bar, "打开结果…");
+    p->weak = button(bar, "可观测性…");
+    p->weak->setObjectName("lviWeak");
     p->save = button(bar, "导出当前投影…");
+    p->package = button(bar, "验收包…");
+    p->package->setObjectName("lviPackage");
     p->cancel = button(bar, "取消");
     p->info = new QLabel("选择同一设备的相机、雷达和 IMU 采集配置，或打开联合结果并定位原始配置。");
     p->info->setStyleSheet("background:#123342;color:#a2e6df;padding:10px");
@@ -282,6 +288,34 @@ LviWorkspace::LviWorkspace(QWidget *parent) : QDialog(parent), p(new Panel), doc
         else
             p->status->setText("该路为机架派生，未使用原图，无法独立投影。");
     });
+    connect(p->package, &QPushButton::clicked, this, [this] {
+        QMessageBox options(QMessageBox::Question, "联合验收",
+                            "选择当前采集段的复核范围。可另附静态靶标、跨次采集和三组消融的索引文件。",
+                            QMessageBox::Cancel, this);
+        auto local = options.addButton("仅当前记录", QMessageBox::AcceptRole);
+        auto extra = options.addButton("添加独立证据…", QMessageBox::ActionRole);
+        options.exec();
+        QString evidence;
+        if (options.clickedButton() == extra) {
+            evidence = QFileDialog::getOpenFileName(this, "选择验收索引", {}, "JSON (*.json)");
+            if (evidence.isEmpty())
+                return;
+        } else if (options.clickedButton() != local)
+            return;
+        auto dest = QFileDialog::getSaveFileName(this, "验收包新目录（含留出图像）", "joint-review");
+        if (!dest.isEmpty())
+            packageTo(dest, evidence);
+    });
+    connect(p->weak, &QPushButton::clicked, this, [this] {
+        auto &s = lvi::session(*doc, p->segment->currentIndex());
+        try {
+            auto dialog = new WeakModes(s.at("observability"), doc->value("resampling", J(nullptr)), this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->open();
+        } catch (const std::exception &e) {
+            p->status->setText(QString::fromUtf8(e.what()));
+        }
+    });
     connect(p->save, &QPushButton::clicked, this, [this] {
         auto dest = QFileDialog::getSaveFileName(this, "导出当前投影到新目录", "projection");
         if (dest.isEmpty() || !p->view)
@@ -311,6 +345,12 @@ void LviWorkspace::refresh() {
     p->run->setEnabled(free && !source.isEmpty());
     p->cancel->setVisible(!free);
     p->save->setEnabled(ready && bool(p->view));
+    bool measured = ready && p->segment->currentIndex() >= 0 &&
+                    lvi::session(*doc, p->segment->currentIndex()).contains("observability");
+    p->weak->setEnabled(measured);
+    p->package->setEnabled(ready && p->segment->currentIndex() >= 0 &&
+                           lvi::session(*doc, p->segment->currentIndex()).at("joint") == true);
+    p->weak->setToolTip(measured ? "查看仅数据和加入先验后的条件谱" : "请用新版本重算完整联合结果");
     for (auto c : {p->segment, p->camera, p->mode})
         c->setEnabled(ready);
     p->editing->setEnabled(ready);
@@ -366,6 +406,47 @@ void LviWorkspace::reopen(QString result, QString config) {
         p->status->setText(QString::fromUtf8(e.what()));
         refresh();
     }
+}
+void LviWorkspace::packageTo(QString dest, QString evidence) {
+    if (token || doc->empty() || source.isEmpty() || dest.isEmpty())
+        return;
+    token = std::make_shared<Job>();
+    refresh();
+    p->status->setText("复算留出观测并核对验收包…");
+    auto w = new QFutureWatcher<Result>(this);
+    connect(w, &QFutureWatcher<Result>::finished, this, [this, w, dest] {
+        auto result = w->result();
+        w->deleteLater();
+        token.reset();
+        refresh();
+        if (!result.record) {
+            p->status->setText(result.error);
+            return;
+        }
+        auto &r = *result.record;
+        p->status->setText(
+            QString("已回读 %1 路双侧留出投影    ·    %2 项待复核    ·    未独立验收    ·    %3")
+                .arg(r.at("projections").size())
+                .arg(r.at("blockers").size())
+                .arg(dest));
+    });
+    w->setFuture(QtConcurrent::run([job = token, run = doc, segment = p->segment->currentIndex(),
+                                    cfg = fs::absolute(fs::u8path(source.toStdString())), dest, evidence] {
+        try {
+            auto file = fs::u8path(evidence.toStdString());
+            J o = evidence.isEmpty() ? J::object() : J::parse(bytes(file));
+            if (o.contains("segment") && o.at("segment") != segment)
+                throw std::invalid_argument("验收索引与当前采集段不同");
+            o["source"] = cfg.u8string();
+            o["segment"] = segment;
+            auto data = lvi::pack(*run, o, file.parent_path(), fs::u8path(dest.toStdString()), *job);
+            return Result{std::make_shared<J>(std::move(data)), {}, {}};
+        } catch (const Cancelled &) {
+            return Result{{}, {}, "已取消"};
+        } catch (const std::exception &e) {
+            return Result{{}, {}, QString::fromUtf8(e.what())};
+        }
+    }));
 }
 void LviWorkspace::solveTo(QString path) {
     if (token || source.isEmpty())

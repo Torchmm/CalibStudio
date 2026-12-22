@@ -1,0 +1,13 @@
+{
+  "bag": "flatwall_06.bag",
+  "session": "flatwall_06",
+  "imu": {
+    "topic": "/livox/imu",
+    "type": "SENSOR_IMU_G",
+    "assume_factory": true
+  },
+  "laser": {
+    "topic": "/livox/lidar",
+    "type": "LIVOX_CUSTOM"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "bag": "dataset-calib-imu1_512_16.bag",
+  "session": "tum-imu1",
+  "imu": {
+    "topic": "/imu0",
+    "type": "SENSOR_IMU",
+    "assume_factory": true
+  },
+  "camera": {
+    "topic": "/cam0/image_raw",
+    "type": "SENSOR_IMAGE_GS",
+    "shutter": "global",
+    "profile": {
+      "schema_version": 1,
+      "model": "opencv_fisheye",
+      "image_size": [
+        512,
+        512
+      ],
+      "parameters": {
+        "fx": 190.97847715128717,
+        "fy": 190.9733070521226,
+        "cx": 254.93170605935475,
+        "cy": 256.8974428996504,
+        "k1": 0.0034823894022493434,
+        "k2": 0.0007150348452162257,
+        "k3": -0.0020532361418706202,
+        "k4": 0.00020293673591811182
+      },
+      "source": "TUM VI pinhole-equi-512",
+      "source_sha256": "75a86682894465e1bdf17d922517c559cba5b516599bca5387146a4bf6a97135"
+    }
+  }
+}

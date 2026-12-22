@@ -38,6 +38,10 @@ if __name__=="__main__":
         cfg=requests(root)
         result=fixture.execute(root,"batch",cfg,"lvi")
         assert result["joint"] and result["kind"]=="joint_sessions"
+        groups=result["resampling"]["groups"]
+        assert groups["laser/triggerA_ms"]["mean_interval_95"] is not None
+        assert groups["camera/reboot0_ms"]["mean_interval_95"] is None
+        assert len(groups["t_I_C_mm.x"]["independent_fit_values"])==2
         a,b=result["sessions"]
         assert a["joint"] and b["joint"]
         assert a["trajectory"]!=b["trajectory"] and a["bias"]!=b["bias"]

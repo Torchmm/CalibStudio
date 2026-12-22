@@ -1,4 +1,5 @@
 #include "JointProblem.hpp"
+#include <random>
 #include "core/CalibrationService.hpp"
 #include "trajectory/SparseSolve.hpp"
 namespace studio::lvi {
@@ -29,6 +30,60 @@ string sensorKey(const Segment &segment, const string &key) {
         return key + "/" + epochs.value(key.substr(7), segment.cfg.at("session").get<string>());
     }
     return key;
+}
+// Capture the independent fits before sharing any variables. Resample entire
+// recordings, not points or knots. The spread is not a deployment tolerance.
+J resample(const vector<Segment> &segments) {
+    J result = {{"method", "recording bootstrap of independent pre-pool estimates"},
+                {"seed", 7319},
+                {"draws", 1000},
+                {"recordings", segments.size()},
+                {"independence_confirmed", false},
+                {"verified", false},
+                {"groups", J::object()}};
+    std::map<string, vector<double>> samples;
+    for (auto &s : segments) {
+        for (auto &[label, p] : s.named) {
+            if (s.problem->IsParameterBlockConstant(p))
+                continue;
+            auto key = sensorKey(s, label);
+            int n = s.problem->ParameterBlockSize(p);
+            if (n == 1) {
+                samples[key + "_ms"].push_back(*p * 1000);
+                continue;
+            }
+            trajectory::Vec3 value;
+            if (n == 4) {
+                auto start = segments.front().named.at(label);
+                auto q = Eigen::Map<const trajectory::Quatd>(p);
+                auto ref = Eigen::Map<const trajectory::Quatd>(start);
+                value = trajectory::logSO3(trajectory::Quatd(q * ref.conjugate())) * (180. / CV_PI);
+                key += "_relative_deg";
+            } else {
+                value = Eigen::Map<const trajectory::Vec3>(p) * 1000.;
+                key += "_mm";
+            }
+            for (int i = 0; i < 3; i++)
+                samples[key + "." + string(1, "xyz"[i])].push_back(value[i]);
+        }
+    }
+    for (auto &[name, values] : samples) {
+        J row = {{"independent_fit_values", values}, {"mean_interval_95", nullptr}};
+        if (values.size() >= 2) {
+            std::mt19937 rng(7319);
+            vector<double> means;
+            for (int j = 0; j < 1000; j++) {
+                double mean = 0;
+                for (size_t k = 0; k < values.size(); k++)
+                    mean += values[rng() % values.size()] / values.size();
+                means.push_back(mean);
+            }
+            std::sort(means.begin(), means.end());
+            row["mean_interval_95"] = {means[24], means[974]};
+        }
+        result["groups"][name] = row;
+    }
+    return result;
 }
 // Borrow the final local residuals while their owners, losses and manifolds remain
 // alive. Parameter pointers are reused only for shared mounts and matching epochs.
@@ -148,7 +203,7 @@ J multiSession(const J &cfg, const fs::path &base, Job &job) {
                 "repeated raw stream across segments");
         list.push_back({parent, std::move(request), spec});
     }
-    J output = J::array(), global;
+    J output = J::array(), global, resampling;
     for (size_t i = 0; i < list.size(); i++)
         output.push_back(nullptr);
     // The bounded nested calls keep all final local problem lifetimes valid until
@@ -162,8 +217,10 @@ J multiSession(const J &cfg, const fs::path &base, Job &job) {
                 s.named = std::move(names);
                 if (i + 1 < list.size())
                     run(i + 1);
-                else
+                else {
+                    resampling = resample(list);
                     global = merge(list, iterations, job);
+                }
                 return J{{"status", global.at("status")}, {"final_cost", global.at("final_cost")}};
             });
     };
@@ -184,6 +241,7 @@ J multiSession(const J &cfg, const fs::path &base, Job &job) {
              {"rig_id", id},
              {"status", usable && joint ? "converged" : "review_sessions"},
              {"global_fit", global},
+             {"resampling", resampling},
              {"T_I_C", output.front().at("T_I_C")},
              {"T_I_L", output.front().at("T_I_L")},
              {"T_C_L", output.front().at("T_C_L")}};

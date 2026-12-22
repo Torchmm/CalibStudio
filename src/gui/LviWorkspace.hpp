@@ -8,6 +8,7 @@ class LviWorkspace final : public QDialog {
     void configure(QString);
     void reopen(QString result, QString config);
     void solveTo(QString);
+    void packageTo(QString, QString evidence = {});
     bool busy() const { return bool(token); }
     const J &review() const;
     const J &report() const { return *doc; }

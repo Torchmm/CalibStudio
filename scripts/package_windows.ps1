@@ -12,7 +12,7 @@ $vs=& "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -
 $crt=Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory | Select-Object -First 1
 if(!$crt){throw "VC143 CRT missing"}
 Copy-Item "$($crt.FullName)/*.dll" $Out
-foreach($dir in "bridges","bridges/kalibr","bridges/ros1","bridges/ros2"){
+foreach($dir in "bridges","bridges/ikalibr","bridges/kalibr","bridges/ros1","bridges/ros2"){
  New-Item -ItemType Directory -Path "$Out/$dir" | Out-Null
  Copy-Item "$bin/$dir/*.py" "$Out/$dir"
 }
@@ -23,6 +23,7 @@ Copy-Item docs/progress/V0*.md $Out
 Copy-Item docs/progress/C0*.md $Out
 Copy-Item docs/progress/L0*.md $Out
 Copy-Item docs/progress/J0*.md $Out
+Copy-Item docs/progress/J07-*.json $Out
 Copy-Item docs/mono/licenses $Out -Recurse
 if($env:VCPKG_ROOT){
  $licenses=Get-Item "$Out/licenses"
