@@ -1,4 +1,5 @@
 #include "gui/MainWindow.hpp"
+#include "gui/CaptureDock.hpp"
 #include "gui/Timeline.hpp"
 #include "gui/LagPlot.hpp"
 #include "gui/ViWorkspace.hpp"
@@ -39,6 +40,40 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void onlineCapture() {
+        MainWindow w;
+        QVERIFY(w.findChild<QPushButton *>("openCapture"));
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        auto root = fs::u8path(tmp.path().toStdString());
+        QString img = tmp.path() + "/frame.png";
+        QImage photo(640, 480, QImage::Format_RGB32);
+        photo.fill(QColor("#203552"));
+        QPainter painter(&photo);
+        for (int i = 0; i < 9; i++)
+            for (int j = 0; j < 7; j++)
+                painter.fillRect(95 + 50 * i, 65 + 50 * j, 50, 50, (i + j) % 2 ? Qt::white : Qt::black);
+        painter.end();
+        QVERIFY(photo.save(img));
+        writeFile(root / "timing.csv", "sequence,stamp_ns,header_ns,record_ns,source,path\n0,1000000001,"
+                                       "1000000001,1000000003,header,frame.png\n");
+        auto c = J{{"source", "replay"}, {"id", "cam0"}, {"kind", "image"}, {"clock", "test"}, {"path", "."}};
+        writeFile(root / "session.json",
+                  J{{"task", "mono"}, {"session", "回放验证"}, {"channels", J::array({c})}}.dump());
+        CaptureDock d(&w);
+        d.show();
+        d.load(tmp.path() + "/session.json");
+        auto rows = d.findChild<QTableWidget *>("captureChannels");
+        QCOMPARE(rows->rowCount(), 1);
+        d.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QCOMPARE(rows->item(0, 3)->text(), QString("1"));
+        d.start(tmp.path() + "/已录制");
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 30000);
+        QVERIFY(QFile::exists(tmp.path() + "/已录制/capture.json"));
+        QCOMPARE(rows->item(0, 3)->text(), QString("1"));
+        capture(d, "capture");
     }
     void jointProjection() {
         MainWindow w;

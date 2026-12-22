@@ -1,4 +1,9 @@
 #include "core/CalibrationService.hpp"
+#include "capture/Recorder.hpp"
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include "app/Capabilities.hpp"
 #include "app/CalibrationService.hpp"
 #include "storage/ProjectStore.hpp"
@@ -64,6 +69,10 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli devices\n"
+               "calib_cli capture-ingest --config SESSION.json --output NEW_DIR\n"
+               "calib_cli capture-read --input RECORDING\n"
+               "calib_cli capture-recover --input INTERRUPTED --output NEW_DIR\n"
                "calib_cli bridge-read --input BRIDGE_DIR\n"
                "calib_cli cloud-index --config INPUT.json --output NEW_DIR\n"
                "calib_cli cloud-block --input INDEX --scan N --block N\n"
@@ -119,6 +128,29 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "devices" && args.size() == 2) {
+            std::cout << studio::capture::devices().dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "capture-ingest" || args[1] == "capture-read" || args[1] == "capture-recover") {
+            bool input = args[1] == "capture-ingest", inspect = args[1] == "capture-read";
+            if (args.size() != (inspect ? 4 : 6) || args[2] != (input ? "--config" : "--input") ||
+                (!inspect && args[4] != "--output"))
+                throw std::invalid_argument("invalid capture command");
+            auto path = fs::u8path(args[3]);
+            J result;
+            if (input) {
+#ifdef _WIN32
+                _setmode(_fileno(stdin), _O_BINARY);
+#endif
+                result = studio::capture::record(J::parse(bytes(path)), fs::u8path(args[5]), std::cin, job);
+            } else if (inspect)
+                result = studio::capture::inspect(path, job);
+            else
+                result = studio::capture::recover(path, fs::u8path(args[5]), job);
+            std::cout << result.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "bridge-read") {
             if (args.size() != 4 || args[2] != "--input")
                 throw std::invalid_argument("bridge-read --input BRIDGE_DIR");

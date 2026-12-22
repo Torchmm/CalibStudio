@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "CaptureDock.hpp"
 #include "RigInspector.hpp"
 #include "Timeline.hpp"
 #include "LagPlot.hpp"
@@ -95,6 +96,8 @@ MainWindow::MainWindow() {
     header->addSpacing(18);
     navigation = nav(this, header, {"单目内参", "多目外参", "相机–IMU", "LVI 联合"}, "nav");
     header->addStretch();
+    auto captureBtn = button(header, "采集…", "openCapture");
+    connect(captureBtn, &QPushButton::clicked, this, [this] { CaptureDock(this).exec(); });
     header->addWidget(mono->projectMenu);
     mono->projectMenu->menu()->addAction("ROS 数据桥…", this, [this] { BagImport(this).exec(); });
     mono->projectMenu->menu()->addAction("坐标与时钟换算…", this, [this] { TransformDialog(this).exec(); });

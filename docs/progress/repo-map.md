@@ -33,6 +33,7 @@
 |validation / gui|src/validation/Observability.cpp src/validation/JointDiagnostics.cpp src/gui/WeakModes.cpp|scene-check、lvi-info，见 J06-OBSERVABILITY.md|
 |bridges / export|bridges/ikalibr/bridge.py src/export/ExternalRun.cpp|prepare、run、ikalibr-replay，见 J07-EXTERNAL.md|
 |validation / export / gui|src/validation/JointChecks.cpp src/export/JointReport.cpp src/gui/LviWorkspace.cpp|lvi-check、lvi-read、验收包，见 J08-CHECK.md|
+|capture / gui|src/capture/DeviceRegistry.cpp src/capture/Recorder.cpp bridges/live.py src/gui/CaptureDock.cpp|devices、capture-ingest/read/recover，见 U01-CAPTURE.md|
 |validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|
