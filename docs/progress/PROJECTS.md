@@ -1,4 +1,4 @@
-# CalibStudio 2.0 工程操作（P01–P06、M01–M02）
+# CalibStudio 2.0 工程操作（P01–P06、M01–M06）
 
 此构建面向已有单目工程，原生求解仍支持针孔、鱼眼、DS、EUCM 四种模型。应用内的「工程」菜单可查看依赖版本、复制迁移、检查来源和归档。原有「打开」支持 V1 单目文件和迁移生成的 V2 project.json。「保存」继续写入新的 V1 单目快照。完整多传感器工作台尚在开发。
 
@@ -164,3 +164,43 @@ build/win-release/bin/calib_cli.exe rig-pair --input runs/pair-review/prepared -
 ```
 
 图集复现只接受 dataset_pair 的 inspection 帧。两路在同一组内必须使用相同的 review_partition，分别为 development 与 evaluation。仅支持两台相机大致同向且行方向近水平的完整非方形棋盘，每张图独立统一列递增方向。不能沿用 M01 使用全部图像训练内参的旧清单。输出带有 dataset_review 和 nominal_scale_sync_unknown 标记，禁止输入实测基线作比较。
+
+## 多目外参 → 同步组与板姿态 → 共视图
+
+在已有姿态结果中打开共视图，点击节点改变参考相机，点击边查看初值、逐组权重与筛查结果。橙色桥边被忽略会使初始化路径断开。矩阵为米制，边从 from 变换到 to，节点矩阵从各相机变换到参考相机。参考不可达的矩阵为 null。初值采用最大权生成森林，权重综合有效点数、像素 RMS、保留比例与变换离散度。独立环计数描述图拓扑，多路同见一板产生的环不构成独立采集证据。
+
+```powershell
+& $cli rig-graph --input runs/observed --reference cam0
+& $cli rig-graph --input runs/observed --reference cam0 --ignore cam0 cam1
+& $cli rig-graph --input runs/pair-review/prepared --reference right --dataset-review
+```
+
+--ignore 只忽略成对初值边。--remove 后跟 rig.json 中 observations 的零起始索引，仅移除指定拟合观测，受影响的共视边与组会重算。两种选项均可重复。原始文件保持不变。
+
+## 共视图 → 全局平差
+
+在共视图切换参考、检查连通性后点击全局平差。每个有效同步组只优化一个板姿态。同一原始点参与一次，保留每点残差与来源。默认内参锁定。需要释放指定参数时载入 JSON，例如 `{"cam0":{"fx":{"sigma":1.2,"source":"独立标定批次编号"}}}`。均值取对应档案中的参数，标准差必须来自独立测量，焦距与主点以像素计。示例值不能直接当成测量证据。命令行为 `calib_cli rig-bundle --input runs/observed --reference cam0 --output runs/adjusted`，可附加 --priors 文件名和共视图选项。
+
+bundle.json 中 poses 将相机坐标变换到参考坐标，boards 将板坐标变换到参考坐标。弱方向使用参考系到各相机的角轴和平移参数。按组消除板姿态，用尺度归一化后的信息矩阵报告秩与最弱特征向量。分别输出仅数据和含先验的结果。此处的局部线性分析不能替代独立实测。
+
+## 全局平差 → 双目校正与复核
+
+选择有重叠视域的两路，运行复核。点击留出帧，放大查看水平线对齐。可导出未绘线的左右校正图、两幅有效区域掩膜、交集掩膜和 checks.json。命令为 `calib_cli rig-check --input runs/observed --bundle runs/adjusted --cameras cam0 cam1 --output runs/checks`。正式数据可加 --baseline-mm 实测值。输入快照必须与平差一致。预测报告用源图与最终内参重新求板姿态。目标图只评分。没有观测的分位数为 null。
+
+虚拟相机采用相同焦距、主点和水平基线，视差为左 u 减右 u，Q 生成校正左相机坐标系下的米制坐标。以较小宽高和水平 90° 构造完整输出，交集比例以虚拟图像为分母。基线与光轴近似平行、光轴相反或有效交集小于 5% 时停止校正，仍提供机架变换。每个基本环的 disjoint_groups 表示各边是否使用互不重叠的同步组，不能据此断定采集物理独立。
+
+## 机架复查、重开与导出
+
+共视图中双击边表或选中后点击查看共视原图。可切换帧查看同组各相机拍摄的图像。在“启停观测”中选定一帧，先看相关相机、有效组、有效边、连通分量和显式停用的像素数量变化，再停用或恢复。点击“撤销上次修改”可回到此前的边与观测选择。有效组只剩一台相机时整组不再进入联合优化。关闭前导出平差结果以保留本次求解状态。
+
+保存平差时请一起保留 prepared 目录、原图和结果目录中的 bundle.json、bundle.sha256。重新打开同一 rig.json，选择原始参考相机，点击“全局平差 → 重开”，恢复内参释放设置、停用项和求解结果。校验旧快照、内参版本和结果指纹。重新计算时保留此前选择。M04 开发期无校验文件的临时结果请从原有观测重新平差。
+
+“机架与导出”可旋转、缩放三维机架，显示真实估计的光心和光轴。切换参考只改变表示，保留原优化的线性化参考。选择两台相机，可复制相对矩阵或保存 transforms.json。poses 是到新参考的矩阵，pair.matrix 把 from 坐标变换到 to 坐标，pair.inverse 为反向。direct_support 为 false 时依赖共视路径。单位米，图集复现仅代表名义尺度。
+
+```powershell
+$cli = "build/win-release/bin/calib_cli.exe"
+python scripts/accept_rig.py --cli $cli --pair --out runs/new-review
+& $cli rig-export --input runs/new-review/prepared --bundle runs/new-review/bundle-right --reference left --cameras left right --output runs/new-transforms
+```
+
+上述复跑同时验证共视图、换参考、双向预测、校正图导出及结果指纹。实机使用时需单独核实时间语义、实测打印尺度、实体基线、独立留出和复测。

@@ -1,3 +1,4 @@
+#include "RigGeometry.hpp"
 #include "PairSolver.hpp"
 #include "core/CalibrationService.hpp"
 #include "io/PublishDirectory.hpp"
@@ -7,112 +8,14 @@
 #include <optional>
 namespace studio {
 using namespace mono;
+using namespace rig;
 namespace {
-void require(bool ok, const string &message) {
-    if (!ok)
-        throw std::invalid_argument(message);
-}
-V logRotation(const R &rotation) {
-    V axis;
-    cv::Rodrigues(rotation, axis);
-    return axis;
-}
-Pose compose(const Pose &a, const Pose &b) {
-    return {logRotation(a.rot() * b.rot()), a.rot() * b.t() + a.t()};
-}
-Pose inverse(const Pose &a) {
-    R r = a.rot().t();
-    return {logRotation(r), -(r * a.t())};
-}
-J matrix(const Pose &p) {
-    auto r = p.rot();
-    auto t = p.t();
-    J rows = J::array();
-    for (int i = 0; i < 3; i++)
-        rows.push_back({r(i, 0), r(i, 1), r(i, 2), t[i]});
-    rows.push_back({0, 0, 0, 1});
-    return rows;
-}
-Pose decode(const J &m) {
-    R r;
-    V t;
-    for (int i = 0; i < 3; ++i) {
-        for (int j = 0; j < 3; ++j)
-            r(i, j) = m.at(i).at(j);
-        t[i] = m.at(i).at(3);
-    }
-    require(norm(r * r.t() - R::eye()) < 1e-8 && cv::determinant(r) > 0 && std::isfinite(norm(t)),
-            "invalid transform");
-    return {logRotation(r), t};
-}
-double quantile(vector<double> v, double fraction) {
-    std::sort(v.begin(), v.end());
-    double idx = fraction * (v.size() - 1);
-    size_t i = size_t(idx);
-    return v[i] + (idx - i) * (v[size_t(std::ceil(idx))] - v[i]);
-}
-struct Observation {
-    View view;
-    std::optional<Pose> pose;
-    double rms = 0;
-    bool flipped = false;
-};
 struct Group {
     string id;
     Observation sides[2];
     Pose board, relative;
     double weight = 1;
 };
-Observation readObservation(const J &o, const J &target, bool review, const Camera &k) {
-    Observation obs;
-    auto &v = obs.view;
-    v.id = o.at("frame_id");
-    if (!review && (!o.contains("target_check") || o.at("target_check").at("usable_for_rig") != true ||
-                    o.at("pose_frame") != "T_camera_board"))
-        return obs;
-    if (!o.at("selected").is_null() && (review || o.at("usable_for_rig") == true)) {
-        auto &candidate = o.at("candidates").at(o.at("selected").get<size_t>());
-        obs.pose = decode(candidate.at("matrix"));
-        obs.rms = candidate.at("rms_px");
-    }
-    std::set<int> ids;
-    for (auto &p : o.at("points")) {
-        auto &x = p.at("xyz_m"), &uv = p.at("uv");
-        int id = p.at("id");
-        require(ids.insert(id).second, "duplicate board point");
-        v.p.emplace_back(uv.at(0).get<double>(), uv.at(1).get<double>());
-        v.x.emplace_back(x.at(0).get<double>(), x.at(1).get<double>(), x.at(2).get<double>());
-        v.ids.push_back(id);
-    }
-    if (v.p.size() < 6)
-        return {};
-    if (review) {
-        // Only for an unmarked rectangular grid in a roughly parallel, upright public photo pair.
-        // Establish each image's ordering independently, before any prediction.
-        int cols = target.at("cols"), rows = target.at("rows");
-        if (cols == rows || int(v.p.size()) != cols * rows)
-            return {};
-        for (int i = 0; i < rows * cols; i++)
-            require(v.ids[i] == i, "unordered grid");
-        auto dx = v.p[cols - 1] - v.p.front(), dy = v.p[(rows - 1) * cols] - v.p.front();
-        if (std::abs(dx.x) <= std::abs(dx.y) || dx.x * dy.y <= 0)
-            return {};
-        if (dx.x < 0) {
-            obs.flipped = true;
-            std::reverse(v.p.begin(), v.p.end());
-            if (obs.pose) {
-                auto sum = v.x.front() + v.x.back();
-                obs.pose = compose(*obs.pose, Pose({0, 0, CV_PI}, {sum[0], sum[1], 0}));
-            }
-        }
-    }
-    for (auto p : v.p) {
-        V ray;
-        if (!k.ray(p, ray))
-            return {};
-    }
-    return obs;
-}
 struct PixelCost {
     Camera k;
     V point;
@@ -144,32 +47,6 @@ struct Stop : ceres::IterationCallback {
         return job.cancel ? ceres::SOLVER_ABORT : ceres::SOLVER_CONTINUE;
     }
 };
-// Iterate a weighted geometric median on translation and in the tangent space of SO(3).
-Pose center(const vector<Group> &groups) {
-    auto r = groups.front().relative.rot();
-    V t{};
-    for (auto &g : groups)
-        t += g.relative.t() / double(groups.size());
-    for (int it = 0; it < 60; ++it) {
-        V dr{}, dt{};
-        double wr = 0, wt = 0;
-        for (auto &g : groups) {
-            V a = logRotation(g.relative.rot() * r.t()), b = g.relative.t() - t;
-            double u = g.weight / std::max(1e-6, norm(a)), v = g.weight / std::max(1e-7, norm(b));
-            dr += a * u;
-            dt += b * v;
-            wr += u;
-            wt += v;
-        }
-        dr /= wr;
-        dt /= wt;
-        r = Pose(dr, {}).rot() * r;
-        t += dt;
-        if (norm(dr) + norm(dt) < 1e-10)
-            break;
-    }
-    return {logRotation(r), t};
-}
 Pose optimize(vector<Group> &groups, const Camera *cameras, J &result, Job &job) {
     require(groups.size() >= 3, "need three resolved fit groups");
     auto initial = center(groups);

@@ -3,6 +3,11 @@
 #include <QtTest>
 #include "gui/RigInspector.hpp"
 #include "gui/RigWorkspace.hpp"
+#include "gui/RigGraph.hpp"
+#include "gui/RigAdjustment.hpp"
+#include "gui/StereoCheck.hpp"
+#include "gui/RigScene.hpp"
+#include "app/RigPreparation.hpp"
 #include "gui/TransformDialog.hpp"
 #include "gui/TargetEditor.hpp"
 using namespace studio;
@@ -26,6 +31,58 @@ class ImportCheck : public QObject {
         MainWindow w;
         auto folder = qEnvironmentVariable("M02_RUN");
         QVERIFY(!folder.isEmpty());
+        RigGraph graph(&w, folder);
+        graph.show();
+        auto reference = graph.findChild<QComboBox *>("graphReference");
+        auto links = graph.findChild<QTableWidget *>("graphEdges");
+        auto toggle = graph.findChild<QPushButton *>("toggleEdge");
+        auto stats = graph.findChild<QLabel *>("graphStats");
+        QCOMPARE(links->rowCount(), 1);
+        reference->setCurrentText("right");
+        QVERIFY(stats->text().contains("2 / 2"));
+        capture(graph, "graph");
+        toggle->click();
+        QVERIFY(stats->text().contains("1 / 2"));
+        graph.findChild<QPushButton *>("graphUndo")->click();
+        QVERIFY(stats->text().contains("2 / 2"));
+        graph.close();
+        RigAdjustment adjustment(&w, folder, "right", {});
+        adjustment.show();
+        auto run = adjustment.findChild<QPushButton *>("adjustRig");
+        auto publish = adjustment.findChild<QPushButton *>("saveBundle");
+        QVERIFY(!publish->isEnabled());
+        run->click();
+        QTRY_VERIFY_WITH_TIMEOUT(publish->isEnabled(), 15000);
+        capture(adjustment, "bundle");
+        QTemporaryDir saved;
+        QVERIFY(saved.isValid());
+        adjustment.save(saved.path() + "/adjusted");
+        QFile gui(saved.path() + "/adjusted/bundle.json"), cli(folder + "/../bundle-right/bundle.json");
+        QVERIFY(gui.open(QIODevice::ReadOnly) && cli.open(QIODevice::ReadOnly));
+        QVERIFY(gui.readAll() == cli.readAll());
+        adjustment.close();
+        RigAdjustment reopened(&w, folder, "right", {});
+        reopened.restore(saved.path() + "/adjusted");
+        QVERIFY(reopened.findChild<QPushButton *>("saveBundle")->isEnabled());
+        auto snapshot = studio::readRig(fs::u8path(folder.toStdString()));
+        auto solution = J::parse(bytes(fs::u8path(saved.path().toStdString()) / "adjusted" / "bundle.json"));
+        StereoCheck validation(&w, fs::u8path(folder.toStdString()), snapshot, solution);
+        validation.show();
+        auto validate = validation.findChild<QPushButton *>("validateStereo");
+        auto frames = validation.findChild<QComboBox *>("rectifiedFrame");
+        validate->click();
+        QTRY_VERIFY_WITH_TIMEOUT(frames->count() >= 6, 30000);
+        frames->setCurrentIndex(1);
+        capture(validation, "rectification");
+        validation.close();
+        RigScene scene(&w, solution);
+        scene.show();
+        scene.findChild<QComboBox *>("sceneRef")->setCurrentIndex(0);
+        capture(scene, "scene");
+        scene.findChild<QComboBox *>("sceneFrom")->setCurrentIndex(1);
+        QVERIFY(!scene.findChild<QPushButton *>("saveTransforms")->isEnabled());
+        scene.findChild<QComboBox *>("sceneTo")->setCurrentIndex(0);
+        QVERIFY(scene.findChild<QPushButton *>("saveTransforms")->isEnabled());
         RigWorkspace dlg(&w, folder);
         dlg.show();
         auto solve = dlg.findChild<QPushButton *>("solvePair");

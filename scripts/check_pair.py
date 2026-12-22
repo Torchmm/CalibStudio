@@ -53,6 +53,72 @@ def check(out, call, ui, verify_pose):
             delta = max(delta, verify_pose(data["profiles"][d["to"]], obs, fit))
     assert delta < 1e-8, delta
     print("independent cross-view RMS difference", delta)
+    graph = ["rig-graph", "--input", prepared, "--reference", "right"]
+    call(*graph, reject=True)
+    graph.append("--dataset-review")
+    init = json.loads(call(*graph))
+    assert init["reachable"] == 2 and init["cycles"] == 0 and init["bridges"] == 1
+    assert init["fit_groups"] == data["fit_groups"] and init["held_groups"] == 10
+    for i, row in enumerate(init["nodes"]["left"]["matrix"]):
+        assert math.dist(row, data["initial_matrix"][i]) < 1e-9
+    cut = json.loads(call(*graph, "--ignore", "right", "left"))
+    assert cut["components"] == 2 and cut["nodes"]["left"]["matrix"] is None
+    assert cut["fit_groups"] == init["fit_groups"] and cut["removed_points"] == 0
+    reduced = json.loads(call(*graph, "--remove", "0"))
+    assert reduced["removed_points"] == 48 and reduced["fit_groups"] == init["fit_groups"]-1
+    call(*graph, "--remove", "30", reject=True)
+    for ref in ("left", "right"):
+        folder = out / ("bundle-" + ref)
+        bundle_cmd = ["rig-bundle", "--input", prepared, "--reference", ref, "--output", folder]
+        call(*bundle_cmd, reject=True)
+        call(*bundle_cmd, "--dataset-review", "--ignore", "left", "right", reject=True)
+        assert not folder.exists()
+        receipt = json.loads(call(*bundle_cmd, "--dataset-review"))
+        result = json.loads((folder/"bundle.json").read_bytes())
+        assert result["profiles"] == rig["profiles"] and result["mode"] == "dataset_review"
+        assert receipt["pixels"] == 2*48*data["fit_groups"] and not receipt["rank_deficient"]
+        assert result["data_information"]["rank"] == 6
+        assert all(groups[g["group_id"]] < 24 for g in result["boards"])
+        expected, other = (b, "right") if ref == "left" else (a, "left")
+        for i, row in enumerate(result["poses"][other]):
+            assert math.dist(expected[i], row) < 1e-5
+        ss = sum(p["du"]**2+p["dv"]**2 for g in result["boards"]
+                 for view in g["views"].values() for p in view["residuals_px"])
+        assert abs(math.sqrt(ss/result["pixels"])-result["rms_px"]) < 1e-9
+        print("bundle", ref, receipt)
+    export = ["rig-export", "--input", prepared, "--bundle", out/"bundle-right", "--reference", "left",
+              "--cameras", "left", "right", "--output", out/"transforms"]
+    transformed = json.loads(call(*export))
+    assert transformed == json.loads((out/"transforms"/"transforms.json").read_bytes())
+    assert transformed["mode"] == "dataset_review" and transformed["pair"]["direct_support"]
+    for i in range(4):
+        assert math.dist(transformed["pair"]["matrix"][i], a[i]) < 1e-5
+        assert math.dist(transformed["poses"]["right"][i], b[i]) < 1e-5
+    call(*export, reject=True)
+    damaged = out/"modified"
+    damaged.mkdir()
+    (damaged/"bundle.json").write_bytes((out/"bundle-right"/"bundle.json").read_bytes()+b" ")
+    (damaged/"bundle.sha256").write_bytes((out/"bundle-right"/"bundle.sha256").read_bytes())
+    call(*export[:4], damaged, *export[5:-1], out/"invalid", reject=True)
+    assert not (out/"invalid").exists()
+    for file in ("bundle.json", "bundle.sha256"):
+        (damaged/file).unlink()
+    damaged.rmdir()
+    verification = out/"checks"
+    verify = ["rig-check", "--input", prepared, "--bundle", out/"bundle-right", "--cameras", "left", "right", "--output", verification]
+    call(*verify, "--baseline-mm", "125", reject=True)
+    call(*verify)
+    check_doc = json.loads((verification/"checks.json").read_bytes())
+    spec = check_doc["rectification"]
+    assert spec["available"] and 0.05 <= spec["common_fraction"] <= 1
+    assert check_doc["vertical"]["points"] > 0
+    assert check_doc["vertical"]["p95_px"] < 10
+    for path in ["mask1.png", "mask2.png", "common.png"] + [name for g in check_doc["groups"] for name in g["images"]]:
+        assert (verification/path).read_bytes().startswith(b"\x89PNG")
+    for i, d in enumerate(check_doc["directions"]):
+        assert d["points"] == data["directions"][i]["prediction"]["points"]
+        assert abs(d["p95_px"]-data["directions"][i]["prediction"]["p95_px"]) < .01
+    print("rectification", spec["common_fraction"], "absolute vertical disparity", check_doc["vertical"])
     call(*cmd, "--dataset-review", reject=True)
     if ui:
         subprocess.run([ui.resolve(), "-platform", "offscreen", "pairReview"],

@@ -15,6 +15,7 @@
 |target / gui|src/target/TargetRegistry.cpp 处理模板和输出，AprilGrid.cpp 负责观测，src/gui/TargetEditor.cpp 提供编辑、打印和检测|工程 → 靶标编辑、检测与打印，calib_cli target，P06_Target、P06_cli、P06_ui|
 |rig / app / gui|src/rig/GroupBuilder.cpp 和 TargetPose.cpp，src/app/RigPreparation.cpp，src/gui/RigInspector.cpp|calib_cli rig-groups，多目外参 → 同步组与板姿态，M01_Pose、M01_cli、M01_real、M01_ui|
 |rig / gui|src/rig/PairSolver.cpp 联合优化与双向预测，src/gui/RigWorkspace.cpp 复查留出图与导出|calib_cli rig-pair，M02_Pair、M02_real、M02_ui，见 M02-REAL.md|
+|rig / validation / export / gui|src/rig/RigInitializer.cpp、RigBundle.cpp、StereoRectifier.cpp，src/validation/RigChecks.cpp 和 src/export/RigIO.cpp，src/gui/RigGraph.cpp、RigAdjustment.cpp、StereoCheck.cpp、RigScene.cpp|rig-graph、rig-bundle、rig-check、rig-export，M03_Graph 至 M06_Archive、M02_real、M02_ui，见 M06-REAL.md|
 |数据与交接|data/sample 13 张、data/wide 和 data/wide-right 各 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
 |原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
 

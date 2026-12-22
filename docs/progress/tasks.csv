@@ -18,10 +18,10 @@ T10,桌面实现与交互验收,T09,implemented,src/gui/MonoWorkspace.cpp,T10_Wo
 T11,单目实拍与单模块验收,T10,implemented,src/../scripts/accept_mono.py,T11_RealImages,runs/v2-p01-real/independent.json,R6 独立实拍和跨平台验收未完成,复核 V2 集成及附录 A 缺项
 M01,同步组与板姿态,T09 P05 P06,implemented,src/rig/GroupBuilder.cpp src/rig/TargetPose.cpp src/app/RigPreparation.cpp src/gui/RigInspector.cpp,M01_Pose M01_cli M01_real M01_ui,docs/progress/M01-REAL.md build/v2-m01-full.log,缺实测编码板与可验证的触发或曝光时刻,M02 双目最小闭环
 M02,双目最小闭环,M01,implemented,src/rig/PairSolver.cpp src/gui/RigWorkspace.cpp,M02_Pair M02_real M02_ui,docs/progress/M02-REAL.md build/v2-m02-full.log,公开图集双向留出已复现。缺实机同步证据与基线复测,M03 共视图初始化
-M03,共视图初始化,M02,todo,,,,,"核对 rig/ObservationGraph.cpp, rig/RigInitializer.cpp"
-M04,多目全局平差,M03,todo,,,,,"核对 rig/RigBundle.cpp, rig/RigConstraints.cpp"
-M05,双目校正与独立验证,M04,todo,,,,,"核对 rig/StereoRectifier.cpp, validation/RigChecks.cpp"
-M06,多目交互与归档,M05 T10,todo,,,,,"核对 gui/RigGraph.cpp, gui/RigInspector.cpp, export/RigIO.cpp"
+M03,共视图初始化,M02,implemented,src/rig/ObservationGraph.cpp src/rig/RigInitializer.cpp src/gui/RigGraph.cpp,M03_Graph M02_real M02_ui,build/v2-m03-final.log docs/progress/NEXT.md,已验证多目数学场景和公开双路实拍。四目实测待补,M04 多目全局平差
+M04,多目全局平差,M03,implemented,src/rig/RigBundle.cpp src/rig/RigConstraints.cpp src/gui/RigAdjustment.cpp,M04_Bundle M02_real M02_ui,build/v2-m04-final.log docs/progress/NEXT.md,待实拍四目与独立内参先验复测,M05 双目校正与独立验证
+M05,双目校正与独立验证,M04,implemented,src/rig/StereoRectifier.cpp src/validation/RigChecks.cpp src/gui/StereoCheck.cpp,M05_Rectify M02_real M02_ui,build/v2-m05-final.log docs/progress/NEXT.md,待硬件基线差与四目独立闭环验证,M06 多目交互与归档
+M06,多目交互与归档,M05 T10,implemented,src/gui/RigGraph.cpp src/gui/RigScene.cpp src/gui/RigAdjustment.cpp src/export/RigIO.cpp,M06_Archive M02_real M02_ui,docs/progress/M06-REAL.md build/v2-m06-final.log,待四目实机断桥恢复与跨采集复测,D01 通道和时间质检
 D01,通道和时间质检,P03 P05,todo,,,,,"核对 streams/CsvReader.cpp, time/Diagnostics.cpp, gui/Timeline.cpp"
 D02,噪声与静止分析,D01,todo,,,,,"核对 vi/Allan.cpp, vi/ImuProfile.cpp, gui/ImuNoise.cpp"
 D03,点云读取和索引,P03 P05,todo,,,,,"核对 streams/PcdReader.cpp, streams/PointTime.cpp, gui/CloudViewer.cpp"

@@ -1,5 +1,6 @@
 #include "RigInspector.hpp"
 #include "RigWorkspace.hpp"
+#include "RigGraph.hpp"
 #include "app/RigPreparation.hpp"
 #include "rig/GroupBuilder.hpp"
 #include <QtConcurrent>
@@ -52,6 +53,16 @@ RigInspector::RigInspector(QWidget *parent) : QDialog(parent) {
     pair = new QPushButton("双目求解与导出…");
     pair->setEnabled(false);
     bar->addWidget(pair);
+    graph = new QPushButton("共视图…");
+    graph->setEnabled(false);
+    bar->addWidget(graph);
+    connect(graph, &QPushButton::clicked, this, [this] {
+        try {
+            RigGraph(this, folder).exec();
+        } catch (const std::exception &e) {
+            QMessageBox::warning(this, "共视图不可用", QString::fromUtf8(e.what()));
+        }
+    });
     connect(pair, &QPushButton::clicked, this, [this] {
         try {
             RigWorkspace(this, folder).exec();
@@ -190,6 +201,13 @@ void RigInspector::openRun(const QString &directory) {
     compute->setEnabled(false);
     display();
 }
+void RigInspector::focusPair(QString a, QString b, QString id) {
+    camera[0]->setCurrentText(a);
+    camera[1]->setCurrentText(b);
+    for (int i = 0; i < table->rowCount(); i++)
+        if (text(data.at("groups").at(i).at("group_id")) == id)
+            table->setCurrentCell(i, 0);
+}
 void RigInspector::display() {
     QSignalBlocker guard(table);
     bool ready = data.contains("summary");
@@ -198,6 +216,7 @@ void RigInspector::display() {
     auto &groups = data.at("groups");
     auto &sensors = data.at("manifest").at("sensors");
     pair->setEnabled(ready && sensors.size() == 2);
+    graph->setEnabled(ready);
     QStringList names, notes;
     for (auto &s : sensors)
         names << text(s);

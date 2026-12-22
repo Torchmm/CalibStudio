@@ -65,3 +65,22 @@
 - cmake --preset win-release 后运行 cmake --build --preset win-release --parallel 1 -- /nr:false。先构建 calib_cli 和 mono_tests，ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m02-core.log -L '^M02$' 为 2/2。加入桌面后同命令日志改为 build/v2-m02-final.log，3 通过、0 失败、0 跳过。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M02-win64。python scripts/accept_rig.py --cli dist/CalibStudio-2.0-M02-win64/calib_cli.exe --pair --out runs/v2-m02-packaged。python scripts/accept_mono.py --cli dist/CalibStudio-2.0-M02-win64/calib_cli.exe --out runs/v2-m02-mono。复跑换新目录。设备证据不足，M02 状态 implemented，E02 blocked。详见 M02-REAL.md。
 - ctest --preset win-release --no-tests=error --output-on-failure --output-log build/v2-m02-full.log 为 34 通过、0 失败、0 跳过。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M02$'。接 M03 共视图初始化，先测试链式连通、断边拒绝与恢复冗余，保留每边证据与初值路径。实际四目采集未提供。
+
+## M03 共视图初始化
+
+- 2b50082 基线 ctest --preset win-release --no-tests=error --output-on-failure -L '^M02$' 为 3/3。旧版拒绝 rig-graph。cmake --preset win-release 后 cmake --build --preset win-release --parallel 1 -- /nr:false。ctest --preset win-release --no-tests=error --output-on-failure -R 'M03_Graph|M02_Pair' 为 2/2，-R M02_real 为 1/1。加入桌面后 -L '^M03$' 为 3 通过、0 失败、0 跳过，见 build/v2-m03-final.log。
+- 运行 build/win-release/bin/calib_cli.exe rig-graph --input runs/v2-m02-packaged/prepared --reference right --dataset-review，22 个开发组，10 个留出组，单桥边权重 604.46，0 环。角度、平移偏差中位数为 0.233°、1.444 mm（名义尺度），对应初始化分散度。四相机链、断桥、成环、离群、三机共享观测均属数学测试，四目实拍仍缺。截图 build/win-release/p04-graph.png。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M03$'，接 M04。
+
+## M04 多目全局平差
+
+- M03 基线 3/3。重新配置并用单进程构建，ctest --preset win-release --no-tests=error --output-on-failure 分别加 -R M04_Bundle、-R M02_real、-L '^M04$'，对应 build/v2-m04-math.log、build/v2-m04-cli.log、build/v2-m04-final.log 为 1/1、1/1、3/3，均无跳过。五机链、混合模型、三机共享、换参考、内参释放与断连拒绝属于数学测试。图集复现用 build/win-release/bin/calib_cli.exe rig-bundle --input runs/v2-m02-packaged/prepared --reference right --dataset-review --output runs/m04-first。22 组、2112 个原始点、RMS 0.432315 px，数据秩 6/6，桌面与 CLI 导出一致。参见 build/win-release/p04-bundle.png。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M04$'，接 M05。
+
+## M05 双目校正与独立验证
+
+- M04 基线 3/3，重新配置后单进程构建。ctest --preset win-release --no-tests=error --output-on-failure -R M05_Rectify 为 1/1。首次 -R M02_real 在 build/v2-m05-cli.log 为 0/1，提前倒置棋盘点序改变了 right029 的双解收敛。先按检测顺序求解再统一方向，保持阈值，新增两方向评分点数一致断言。-L '^M05$' 为 3 通过、0 失败、0 跳过，见 build/v2-m05-final.log。
+- build/win-release/bin/calib_cli.exe rig-check --input runs/v2-m02-packaged/prepared --bundle runs/m04-first --cameras left right --output runs/m05-order。公开图集双向各 480 点，公共视域 470 对，绝对纵向视差 P95 2.19977 px。检查 build/win-release/p04-rectification.png。M05 无四目实拍闭环结论。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M05$'，接 M06。
+
+## M06 多目交互与归档
+
+- M05 基线 3/3。重新配置、单进程构建通过。ctest --preset win-release --no-tests=error --output-on-failure 分别加 -R M06_Archive、-R M02_real、-L '^M06$' 和不加过滤，分别为 1/1、1/1、3/3、38/38，均 0 失败、0 跳过。日志 build/v2-m06-{math,cli,final,full}.log。检查 build/win-release/p04-scene.png。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-M06-win64。压缩包 SHA-256 为 ef159df47315279de93a1014ca3a4c0f3c40b92c408a49a8bb6d37f10bb55a8a，解压后隔离 PATH 复核 89 项、依赖、离屏启动和换参考导出。实拍命令、数据与验收缺口见 M06-REAL.md，E02 仍缺实测基线、同步和四目采集。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^M06$'。继续 D01。

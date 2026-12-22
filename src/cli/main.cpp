@@ -9,6 +9,10 @@
 #include "target/TargetRegistry.hpp"
 #include "rig/GroupBuilder.hpp"
 #include "rig/PairSolver.hpp"
+#include "rig/RigInitializer.hpp"
+#include "rig/RigBundle.hpp"
+#include "validation/RigChecks.hpp"
+#include "export/RigIO.hpp"
 #include "app/RigPreparation.hpp"
 #include <csignal>
 using namespace mono;
@@ -42,6 +46,14 @@ static int execute(vector<string> args) {
                "calib_cli inspect --project PROJECT.json [--output NEW_DIR]\n"
                "calib_cli archive --project PROJECT.json --output NEW_DIR [--reconnect DIR]\n"
                "calib_cli import --config IMPORT.json --project NEW_DIR/project.json [--dry-run]\n"
+               "calib_cli rig-export --input PREPARED --bundle BUNDLE --reference ID --cameras A B --output "
+               "NEW_DIR\n"
+               "calib_cli rig-check --input PREPARED --bundle BUNDLE --cameras A B --output NEW_DIR "
+               "[--baseline-mm N]\n"
+               "calib_cli rig-bundle --input PREPARED --reference ID --output NEW_DIR [--priors FILE] [graph "
+               "options]\n"
+               "calib_cli rig-graph --input PREPARED --reference ID [--dataset-review] [--ignore A B] "
+               "[--remove INDEX]\n"
                "calib_cli rig-pair --input PREPARED --output NEW_DIR [--baseline-mm N | --dataset-review]\n"
                "calib_cli rig-groups --config RIG.json (--dry-run | --output NEW_DIR [--reuse OLD_DIR])\n"
                "calib_cli target --config TARGET.json --output NEW_DIR [--image PHOTO]\n"
@@ -58,6 +70,85 @@ static int execute(vector<string> args) {
     }
     int code = 2;
     try {
+        if (args[1] == "rig-export") {
+            if (args.size() != 13 || args[2] != "--input" || args[4] != "--bundle" ||
+                args[6] != "--reference" || args[8] != "--cameras" || args[11] != "--output")
+                throw std::invalid_argument("rig-export --input PREPARED --bundle BUNDLE --reference ID "
+                                            "--cameras A B --output NEW_DIR");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto rig = studio::readRig(fs::u8path(args[3]));
+            auto result =
+                studio::rigExport(studio::readBundle(fs::u8path(args[5]), rig), args[7], args[9], args[10]);
+            studio::exportTransforms(result, fs::u8path(args[12]), job);
+            std::cout << result.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "rig-check") {
+            if ((args.size() != 11 && args.size() != 13) || args[2] != "--input" || args[4] != "--bundle" ||
+                args[6] != "--cameras" || args[9] != "--output")
+                throw std::invalid_argument("rig-check --input PREPARED --bundle BUNDLE --cameras A B "
+                                            "--output NEW_DIR [--baseline-mm N]");
+            double measured = 0;
+            if (args.size() == 13) {
+                size_t n;
+                measured = std::stod(args[12], &n);
+                if (args[11] != "--baseline-mm" || n != args[12].size() || !(measured > 0))
+                    throw std::invalid_argument("expected positive measured baseline");
+            }
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto root = fs::u8path(args[3]);
+            auto rig = studio::readRig(root);
+            auto bundle = studio::readBundle(fs::u8path(args[5]), rig);
+            auto check = studio::checkRig(rig, bundle, args[7], args[8], measured, job);
+            studio::saveChecks(check, rig, root, fs::u8path(args[10]), job);
+            std::cout << check.report.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "rig-graph" || args[1] == "rig-bundle") {
+            bool bundle = args[1] == "rig-bundle";
+            fs::path dest, priors;
+            if (args.size() < 6 || args[2] != "--input" || args[4] != "--reference")
+                throw std::invalid_argument("rig-graph --input PREPARED --reference ID");
+            bool review = false;
+            studio::rig::Options options;
+            for (size_t i = 6; i < args.size(); ++i) {
+                if (args[i] == "--dataset-review" && !review)
+                    review = true;
+                else if (bundle && args[i] == "--output" && dest.empty() && i + 1 < args.size())
+                    dest = fs::u8path(args[++i]);
+                else if (bundle && args[i] == "--priors" && priors.empty() && i + 1 < args.size())
+                    priors = fs::u8path(args[++i]);
+                else if (args[i] == "--ignore" && i + 2 < args.size()) {
+                    options.ignore.emplace(std::minmax(args[i + 1], args[i + 2]));
+                    i += 2;
+                } else if (args[i] == "--remove" && i + 1 < args.size()) {
+                    auto &v = args[++i];
+                    if (v.empty() || v.find_first_not_of("0123456789") != string::npos)
+                        throw std::invalid_argument("invalid observation index");
+                    options.remove.insert(std::stoull(v));
+                } else
+                    throw std::invalid_argument("invalid graph arguments");
+            }
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            if (bundle) {
+                if (dest.empty())
+                    throw std::invalid_argument("rig-bundle requires --output");
+                auto result = studio::solveRig(studio::readRig(fs::u8path(args[3])), args[5], review, options,
+                                               priors.empty() ? J::object() : J::parse(bytes(priors)), job);
+                studio::saveRig(result, dest, job);
+                std::cout << J({{"pixels", result.at("pixels")},
+                                {"rms_px", result.at("rms_px")},
+                                {"rank_deficient", result.at("rank_deficient")},
+                                {"status", result.at("status")}})
+                                 .dump()
+                          << std::endl;
+                return 0;
+            }
+            auto graph =
+                studio::initializeRig(studio::readRig(fs::u8path(args[3])), args[5], review, options, job);
+            std::cout << graph.dump() << std::endl;
+            return 0;
+        }
         if (args[1] == "rig-pair") {
             bool review = args.size() == 7 && args[6] == "--dataset-review";
             bool compare = args.size() == 8 && args[6] == "--baseline-mm";

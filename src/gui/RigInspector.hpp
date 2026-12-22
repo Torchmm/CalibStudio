@@ -4,13 +4,14 @@ namespace studio {
 class RigInspector final : public QDialog {
   public:
     explicit RigInspector(QWidget *parent);
+    void focusPair(QString, QString, QString);
     void openRun(const QString &directory);
 
   private:
     QTableWidget *table;
     QLabel *status;
     QPlainTextEdit *issues;
-    QPushButton *compute, *pair;
+    QPushButton *compute, *pair, *graph;
     QCheckBox *reuse;
     QComboBox *camera[2];
     Canvas *canvas[2];
