@@ -157,3 +157,24 @@
 - Windows Release 构建 calib_cli、mono_tests、import_ui_tests。ctest --preset win-release --no-tests=error --output-on-failure -L '^C03$' 为 3/3，见 build/v2-c03-final.log。命令见 C03-CHECK.md。证据 runs/c03-first、build/win-release/p04-lc.png。全量首轮 73/74，见 build/v2-c03-full.log。M01_ui 的困难帧被 C01 二次搜索改变，已将二次搜索限定为静态雷达相机专用，保持双目旧检测和缓存行为。重建全目标后加 -R '^(M01_ui|C01_real)$' 为 2/2，见 build/v2-c03-fix.log。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-C03.1-win64，108 项，SHA-256 为 2b0aef953046d1d1e182d9c0a707943a2c0d1c94ce0e8fd62c86cfcf718fdf50。隔离 PATH 复验启动、依赖、数据桥、视惯、点云、实拍静态外参和留出报告。使用 C03.1，弃用初版 C03。
 - 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 L01。
+
+## L01 扫描运动和轨迹初值
+
+- Windows Release 重配构建 calib_cli、mono_tests。ctest --preset win-release -L '^L01$' --no-tests=error --output-on-failure 为 3/3，见 build/v2-l01-final.log。实拍三段数据与命令见 L01-SCAN.md。第 34 段为初值，其余两段按质量检查降级。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 L02。
+
+## L02 逐点补偿与局部地图
+
+- L01 测试清单全量回归 77/77，无跳过，见 build/v2-l01-full.log。Windows Release 重配构建 mono_tests 和 calib_cli。ctest --preset win-release -L '^L02$' --no-tests=error --output-on-failure 为 2/2，见 build/v2-l02-final.log。命令和实测数据见 L02-DESKEW.md、runs/l02-first。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 L03。
+
+## L03 雷达惯性联合优化
+
+- Windows Release 重配构建 mono_tests 和 calib_cli。ctest --preset win-release -L '^L03$' --no-tests=error --output-on-failure 为 3/3，见 build/v2-l03-final.log。初次单元编译发现测试命名空间未闭合，修复并重跑。初版首尾控制点支撑不足，原数值作废。复算见 L04。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 L04。
+
+## L04 雷达惯性复核
+
+- Windows Release 构建 import_ui_tests、mono_tests 及依赖。修复 L03 时间边界支撑，见 L04-REVIEW.md。首版固定过多控制点导致 11.58 mm 杆臂误差，修复后 1.40 mm。导出前 L04_real 缺表测试失败，补全 CSV 和校验后重跑 ctest --preset win-release --no-tests=error --output-on-failure -L '^L0[34]$' 得到 5/5，见 build/v2-l04-final.log。证据 runs/l04-final-0、build/win-release/p04-li.png。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-L04-win64，112 项，SHA-256 为 278044947a56ccf9646d778c7f30072af77a3bed0b4c90c5912e8f6389c9d820。隔离 PATH 复验桌面、依赖、数据桥、视惯、点云、静态标定和雷达惯性报告。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 J01。

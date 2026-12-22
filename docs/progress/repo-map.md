@@ -21,6 +21,10 @@
 |lc / gui|src/lc/BoardExtractor.cpp、src/gui/PlaneSelector.cpp|lc-extract，C01_Plane、C01_real、C01_ui，见 C01-BOARD.md|
 |lc|src/lc/PlaneSeed.cpp、src/lc/LcSolver.cpp|lc-solve，C02_Static、C02_real，见 C02-SOLVE.md|
 |lc / validation / gui|src/lc/Projection.cpp、src/validation/LcChecks.cpp、src/gui/LcWorkspace.cpp|lc、lc-check，C03_Projection、C03_real、C03_ui，见 C03-CHECK.md|
+|li|src/li/ScanOdometry.cpp、src/li/LiSeed.cpp|li-seed，L01_Scan、L01_cli、L01_real，见 L01-SCAN.md|
+|li|src/li/Deskewer.cpp、src/li/SurfelMap.cpp|li-deskew，L02_Deskew、L02_real，见 L02-DESKEW.md|
+|li|src/li/LiSolver.cpp、src/li/PointPlaneFactor.hpp、src/li/LiInformation.cpp|li，L03_Point、L03_cli、L03_real，见 L03-LI.md|
+|li / gui|src/gui/LiWorkspace.cpp、src/validation/LiChecks.cpp|li-check，L04_real、L04_ui，见 L04-REVIEW.md|
 |validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|

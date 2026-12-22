@@ -4,6 +4,7 @@
 #include "gui/ViWorkspace.hpp"
 #include "gui/PlaneSelector.hpp"
 #include "gui/LcWorkspace.hpp"
+#include "gui/LiWorkspace.hpp"
 #include "gui/ViReviewer.hpp"
 #include "validation/ViChecks.hpp"
 #include "time/LagSearch.hpp"
@@ -37,6 +38,41 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void laserInertial() {
+        MainWindow w;
+        auto cfg = qEnvironmentVariable("L04_CONFIG");
+        if (!QFile::exists(cfg)) {
+            qWarning("BLOCKED_REAL_DATA");
+            return;
+        }
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        LiWorkspace d(&w);
+        d.show();
+        d.open(cfg);
+        auto out = temp.path() + "/result";
+        d.solveTo(out);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 315000);
+        QVERIFY(d.report().contains("holdout_ids"));
+        auto &r = d.report();
+        QVERIFY(r.at("holdout").at("count") > 0);
+        auto scan = d.findChild<QSlider *>("liScan");
+        auto chart = d.findChild<QComboBox *>("liSignal");
+        auto color = d.findChild<QComboBox *>("liColor");
+        for (int i = 0; i < 5; i++) {
+            chart->setCurrentIndex(i);
+            color->setCurrentIndex(i % 3);
+            scan->setValue(i * scan->maximum() / 4);
+            QApplication::processEvents();
+            if (i == 3)
+                capture(d, "li");
+        }
+        d.compare(out);
+        QVERIFY(d.findChild<QLabel *>("liStatus")->text().contains("same raw input"));
+        LiWorkspace copy(&w);
+        copy.open(out + "/li.json");
+        QVERIFY(copy.report() == r);
     }
     void lc() {
         MainWindow w;

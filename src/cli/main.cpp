@@ -15,6 +15,8 @@
 #include "vi/ViSolver.hpp"
 #include "validation/ViChecks.hpp"
 #include "validation/LcChecks.hpp"
+#include "li/LiSolver.hpp"
+#include "validation/LiChecks.hpp"
 #include "export/KalibrIO.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
@@ -64,6 +66,10 @@ static int execute(vector<string> args) {
                "calib_cli kalibr-compare --input VI_DIR --external EXTERNAL_DIR --output NEW_DIR\n"
                "calib_cli vi-check --input VI_DIR [--compare OTHER_DIR] [--camera ID] [--rx-deg D ... "
                "--dx-mm MM ... --dt-ms MS]\n"
+               "calib_cli li-check --input LI_DIR [--compare OTHER_DIR]\n"
+               "calib_cli li --config INPUT.json --output NEW_DIR\n"
+               "calib_cli li-deskew --config INPUT.json --seed SEED_DIR --output NEW_DIR\n"
+               "calib_cli li-seed --config INPUT.json --output NEW_DIR\n"
                "calib_cli lc-check --input PLANES --solution SOLVED --output NEW_DIR\n"
                "calib_cli lc --config INPUT.json --output NEW_DIR\n"
                "calib_cli lc-solve --input PLANES --output NEW_DIR\n"
@@ -169,6 +175,67 @@ static int execute(vector<string> args) {
             }
             std::cout << studio::vi::check(d, other, id, p).dump() << std::endl;
             return 0;
+        }
+        if (args[1] == "li-check") {
+            if ((args.size() != 4 && args.size() != 6) || args[2] != "--input" ||
+                (args.size() == 6 && args[4] != "--compare"))
+                throw std::invalid_argument("li-check --input LI_DIR [--compare OTHER_DIR]");
+            auto first = studio::li::read(fs::u8path(args[3]));
+            J other;
+            if (args.size() == 6)
+                other = studio::li::read(fs::u8path(args[5]));
+            std::cout << studio::li::checks(first, other).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "li") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("li --config INPUT.json --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto init = studio::li::seed(J::parse(bytes(file)), file.parent_path(), job);
+            code = 4;
+            if (init.at("usable") == false) {
+                studio::li::publish(init, fs::u8path(args[5]), job);
+                std::cout << J{{"usable", false}, {"reason", init.at("reason")}}.dump() << std::endl;
+                return 4;
+            }
+            auto d = studio::li::solve(init, file.parent_path(), job);
+            d["initializer"] = std::move(init);
+            code = 7;
+            studio::li::publish(d, fs::u8path(args[5]), job);
+            std::cout << J{{"usable", d.at("usable")},
+                           {"T_I_L", d.at("T_I_L")},
+                           {"delta_ms", d.at("delta_ms")},
+                           {"fit", d.at("fit")},
+                           {"holdout", d.at("holdout")}}
+                             .dump()
+                      << std::endl;
+            return d.at("usable") == true ? 0 : 4;
+        }
+        if (args[1] == "li-deskew") {
+            if (args.size() != 8 || args[2] != "--config" || args[4] != "--seed" || args[6] != "--output")
+                throw std::invalid_argument("li-deskew --config INPUT.json --seed SEED_DIR --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto init = studio::li::read(fs::u8path(args[5]));
+            if (init.at("request") != J::parse(bytes(file)))
+                throw std::invalid_argument("LI request changed");
+            auto d = studio::li::compensate(init, file.parent_path(), fs::u8path(args[7]), job);
+            std::cout << d.at("scores").dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "li-seed") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("li-seed --config INPUT.json --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto d = studio::li::seed(J::parse(bytes(file)), file.parent_path(), job);
+            code = 7;
+            studio::li::publish(d, fs::u8path(args[5]), job);
+            std::cout << J{{"usable", d.at("usable")},
+                           {"reason", d.at("reason")},
+                           {"segment", d.at("longest_segment")},
+                           {"delta_ms", d.at("delta_ms")}}
+                             .dump()
+                      << std::endl;
+            return d.at("usable") == true ? 0 : 4;
         }
         if (args[1] == "lc-check" || args[1] == "lc") {
             J data, sol;

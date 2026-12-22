@@ -5,6 +5,7 @@
 #include "ViWorkspace.hpp"
 #include "PlaneSelector.hpp"
 #include "LcWorkspace.hpp"
+#include "LiWorkspace.hpp"
 #include "CloudViewer.hpp"
 #include "BagImport.hpp"
 #include "ImportWizard.hpp"
@@ -178,6 +179,8 @@ MainWindow::MainWindow() {
     connect(viBtn, &QPushButton::clicked, this, [this] { ViWorkspace(this).exec(); });
     planeBtn = button(tools, "靶标提取…", "planeSelect");
     connect(planeBtn, &QPushButton::clicked, this, [this] { PlaneSelector(this).exec(); });
+    liBtn = button(tools, "雷达惯性…", "liSolve");
+    connect(liBtn, &QPushButton::clicked, this, [this] { LiWorkspace(this).exec(); });
     lcBtn = button(tools, "静态外参…", "lcSolve");
     connect(lcBtn, &QPushButton::clicked, this, [this] { LcWorkspace(this).exec(); });
     cloudBtn = button(tools, "点云查看…", "cloudReview");
@@ -242,8 +245,9 @@ void MainWindow::selectPage(int id) {
     viBtn->setVisible(id == 2);
     lagBtn->setVisible(id == 2);
     timingBtn->setVisible(id >= 2);
-    planeBtn->setVisible(id == 3);
-    lcBtn->setVisible(id == 3);
+    planeBtn->setVisible(id == 3 && subnav->checkedId() == 0);
+    lcBtn->setVisible(id == 3 && subnav->checkedId() == 0);
+    liBtn->setVisible(id == 3 && subnav->checkedId() == 1);
     cloudBtn->setVisible(id == 3);
     refresh();
     if (!id)
@@ -253,6 +257,8 @@ void MainWindow::refresh() {
     bool free = !mono->busy;
     rigBtn->setEnabled(free);
     viBtn->setEnabled(free);
+    for (auto b : {liBtn, planeBtn, lcBtn})
+        b->setEnabled(free);
     lagBtn->setEnabled(free);
     timingBtn->setEnabled(free);
     cloudBtn->setEnabled(free);
