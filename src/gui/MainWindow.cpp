@@ -3,6 +3,8 @@
 #include "Timeline.hpp"
 #include "LagPlot.hpp"
 #include "ViWorkspace.hpp"
+#include "PlaneSelector.hpp"
+#include "LcWorkspace.hpp"
 #include "CloudViewer.hpp"
 #include "BagImport.hpp"
 #include "ImportWizard.hpp"
@@ -174,6 +176,10 @@ MainWindow::MainWindow() {
     connect(lagBtn, &QPushButton::clicked, this, [this] { LagPlot(this).exec(); });
     viBtn = button(tools, "视惯联合…", "viSolve");
     connect(viBtn, &QPushButton::clicked, this, [this] { ViWorkspace(this).exec(); });
+    planeBtn = button(tools, "靶标提取…", "planeSelect");
+    connect(planeBtn, &QPushButton::clicked, this, [this] { PlaneSelector(this).exec(); });
+    lcBtn = button(tools, "静态外参…", "lcSolve");
+    connect(lcBtn, &QPushButton::clicked, this, [this] { LcWorkspace(this).exec(); });
     cloudBtn = button(tools, "点云查看…", "cloudReview");
     connect(cloudBtn, &QPushButton::clicked, this, [this] { CloudViewer(this).exec(); });
     canvas = new Canvas;
@@ -236,6 +242,8 @@ void MainWindow::selectPage(int id) {
     viBtn->setVisible(id == 2);
     lagBtn->setVisible(id == 2);
     timingBtn->setVisible(id >= 2);
+    planeBtn->setVisible(id == 3);
+    lcBtn->setVisible(id == 3);
     cloudBtn->setVisible(id == 3);
     refresh();
     if (!id)

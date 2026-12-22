@@ -14,6 +14,7 @@
 #include "vi/HandEyeSeed.hpp"
 #include "vi/ViSolver.hpp"
 #include "validation/ViChecks.hpp"
+#include "validation/LcChecks.hpp"
 #include "export/KalibrIO.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
@@ -63,6 +64,10 @@ static int execute(vector<string> args) {
                "calib_cli kalibr-compare --input VI_DIR --external EXTERNAL_DIR --output NEW_DIR\n"
                "calib_cli vi-check --input VI_DIR [--compare OTHER_DIR] [--camera ID] [--rx-deg D ... "
                "--dx-mm MM ... --dt-ms MS]\n"
+               "calib_cli lc-check --input PLANES --solution SOLVED --output NEW_DIR\n"
+               "calib_cli lc --config INPUT.json --output NEW_DIR\n"
+               "calib_cli lc-solve --input PLANES --output NEW_DIR\n"
+               "calib_cli lc-extract --config INPUT.json --output NEW_DIR\n"
                "calib_cli vi-solve --config INPUT.json --output NEW_DIR\n"
                "calib_cli vi-seed --config INPUT.json --output NEW_DIR\n"
                "calib_cli trajectory-check --config INPUT.json\n"
@@ -163,6 +168,52 @@ static int execute(vector<string> args) {
                 }
             }
             std::cout << studio::vi::check(d, other, id, p).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lc-check" || args[1] == "lc") {
+            J data, sol;
+            if (args[1] == "lc") {
+                if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                    throw std::invalid_argument("lc --config INPUT.json --output NEW_DIR");
+                auto file = fs::u8path(args[3]);
+                data = studio::lc::extract(J::parse(bytes(file)), file.parent_path(), job);
+                code = 4;
+                sol = studio::lc::solve(data, job);
+            } else {
+                if (args.size() != 8 || args[2] != "--input" || args[4] != "--solution" ||
+                    args[6] != "--output")
+                    throw std::invalid_argument("lc-check --input PLANES --solution SOLVED --output NEW_DIR");
+                data = studio::lc::load(fs::u8path(args[3]));
+                sol = studio::lc::load(fs::u8path(args[5]));
+            }
+            code = 5;
+            auto r = studio::lc::check(data, sol, fs::u8path(args.back()), job);
+            std::cout
+                << J{{"T_C_L", r.at("T_C_L")}, {"holdout", r.at("holdout")}, {"fit", r.at("fit")}}.dump()
+                << std::endl;
+            return 0;
+        }
+        if (args[1] == "lc-solve") {
+            if (args.size() != 6 || args[2] != "--input" || args[4] != "--output")
+                throw std::invalid_argument("lc-solve --input PLANES --output NEW_DIR");
+            auto input = studio::lc::load(fs::u8path(args[3]));
+            code = 4;
+            auto r = studio::lc::solve(input, job);
+            code = 7;
+            studio::lc::save(r, fs::u8path(args[5]), job);
+            std::cout << r.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "lc-extract") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("lc-extract --config INPUT.json --output NEW_DIR");
+            if (fs::exists(fs::u8path(args[5])))
+                throw std::invalid_argument("new lc directory required");
+            auto file = fs::u8path(args[3]);
+            auto out = studio::lc::extract(J::parse(bytes(file)), file.parent_path(), job);
+            studio::lc::save(out, fs::u8path(args[5]), job);
+            std::cout << J{{"valid", out.at("valid")}, {"groups", out.at("groups").size()}}.dump()
+                      << std::endl;
             return 0;
         }
         if (args[1] == "vi-solve") {

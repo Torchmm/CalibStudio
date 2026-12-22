@@ -18,12 +18,13 @@
 |rig / validation / export / gui|src/rig/RigInitializer.cpp、RigBundle.cpp、StereoRectifier.cpp，src/validation/RigChecks.cpp 和 src/export/RigIO.cpp，src/gui/RigGraph.cpp、RigAdjustment.cpp、StereoCheck.cpp、RigScene.cpp|rig-graph、rig-bundle、rig-check、rig-export，M03_Graph 至 M06_Archive、M02_real、M02_ui，见 M06-REAL.md|
 |streams / time / gui|src/streams/CsvReader.cpp、src/time/Diagnostics.cpp、src/gui/Timeline.cpp|channels，D01_cli、D01_real、D01_ui，见 D01-CHANNELS.md|
 |bridges / export|bridges/kalibr/bridge.py、src/export/KalibrIO.cpp|kalibr-export、kalibr-compare，V04_Kalibr、V04_real，见 V04-KALIBR.md|
+|lc / gui|src/lc/BoardExtractor.cpp、src/gui/PlaneSelector.cpp|lc-extract，C01_Plane、C01_real、C01_ui，见 C01-BOARD.md|
+|lc|src/lc/PlaneSeed.cpp、src/lc/LcSolver.cpp|lc-solve，C02_Static、C02_real，见 C02-SOLVE.md|
+|lc / validation / gui|src/lc/Projection.cpp、src/validation/LcChecks.cpp、src/gui/LcWorkspace.cpp|lc、lc-check，C03_Projection、C03_real、C03_ui，见 C03-CHECK.md|
 |validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|
 |trajectory|src/trajectory/Spline.cpp、src/trajectory/ImuFactors.hpp、src/trajectory/TimeSupport.cpp、src/trajectory/Selection.cpp|trajectory-check，D06_Spline、D06_real，见 D06-SPLINE.md|
-|bridges / export|bridges/kalibr/bridge.py、src/export/KalibrIO.cpp|kalibr-export、kalibr-compare，V04_Kalibr、V04_real，见 V04-KALIBR.md|
-|validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/RigViSolver.cpp、src/gui/ViWorkspace.cpp|vi-solve，V03_RigVi、V03_real、V03_ui，见 V03-RIG-VI.md|
 |vi / trajectory|src/vi/ViSolver.cpp、src/vi/ViAdjustment.cpp、src/trajectory/SparseSolve.cpp|vi-solve，V02_Vi、V02_real，见 V02-VI.md|
 |vi|src/vi/VisualMotion.cpp、src/vi/HandEyeSeed.cpp|vi-seed，V01_HandEye、V01_real，见 V01-HANDEYE.md|

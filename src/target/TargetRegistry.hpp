@@ -25,6 +25,6 @@ struct TargetView {
     mono::J data;
 };
 cv::Mat drawTarget(const Target &target, bool numbered = false);
-TargetView detectTarget(const Target &target, const cv::Mat &image);
+TargetView detectTarget(const Target &target, const cv::Mat &image, bool exhaustive = false);
 mono::J exportTarget(const Target &target, const mono::fs::path &output, const mono::fs::path &photo = {});
 } // namespace studio

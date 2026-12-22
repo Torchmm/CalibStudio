@@ -35,13 +35,18 @@ Observations codedPoints(const Target &t, const cv::Mat &gray) {
         CharucoDetector(t.charuco()).detectBoard(gray, obs.pixels, obs.ids, marks, tags);
     return obs;
 }
-Observations gridPoints(const Target &t, const cv::Mat &gray) {
+Observations gridPoints(const Target &t, const cv::Mat &gray, bool exhaustive) {
     Observations obs;
     cv::Size pattern(t.cols, t.rows);
     bool found = false;
     if (t.kind == "checkerboard") {
         found = cv::findChessboardCornersSB(gray, pattern, obs.pixels,
                                             cv::CALIB_CB_NORMALIZE_IMAGE | cv::CALIB_CB_ACCURACY);
+        if (!found && exhaustive)
+            found = cv::findChessboardCornersSB(gray, pattern, obs.pixels,
+                                                cv::CALIB_CB_EXHAUSTIVE | cv::CALIB_CB_ACCURACY);
+        if (!found && exhaustive)
+            found = cv::findChessboardCornersSB(gray, pattern, obs.pixels, cv::CALIB_CB_EXHAUSTIVE);
     } else {
         cv::SimpleBlobDetector::Params params;
         params.filterByColor = true;
@@ -65,7 +70,7 @@ Observations gridPoints(const Target &t, const cv::Mat &gray) {
     return obs;
 }
 } // namespace
-TargetView detectTarget(const Target &t, const cv::Mat &image) {
+TargetView detectTarget(const Target &t, const cv::Mat &image, bool exhaustive) {
     if (image.empty() || image.depth() != CV_8U)
         throw std::invalid_argument("expected decoded 8-bit image");
     cv::Mat gray, overlay;
@@ -74,7 +79,7 @@ TargetView detectTarget(const Target &t, const cv::Mat &image) {
     else
         cv::cvtColor(image, gray, cv::COLOR_BGR2GRAY);
     cv::cvtColor(gray, overlay, cv::COLOR_GRAY2BGR);
-    auto obs = t.coded() ? codedPoints(t, gray) : gridPoints(t, gray);
+    auto obs = t.coded() ? codedPoints(t, gray) : gridPoints(t, gray, exhaustive);
     J data = {{"board_id", t.id},
               {"template_hash", digest(t.config().dump())},
               {"image_size", {image.cols, image.rows}},

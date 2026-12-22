@@ -2,6 +2,8 @@
 #include "gui/Timeline.hpp"
 #include "gui/LagPlot.hpp"
 #include "gui/ViWorkspace.hpp"
+#include "gui/PlaneSelector.hpp"
+#include "gui/LcWorkspace.hpp"
 #include "gui/ViReviewer.hpp"
 #include "validation/ViChecks.hpp"
 #include "time/LagSearch.hpp"
@@ -35,6 +37,76 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void lc() {
+        MainWindow w;
+        QString path = qEnvironmentVariable("C03_PLANES") + "/lc.json";
+        if (!QFile::exists(path)) {
+            qWarning("BLOCKED_REAL_DATA");
+            return;
+        }
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        LcWorkspace d(&w);
+        d.show();
+        d.open(path);
+        auto out = temp.path() + "/result";
+        d.solveTo(out);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 270000);
+        QVERIFY(d.report().contains("holdout_ids"));
+        QVERIFY(d.report().at("holdout_ids").size() > 5);
+        auto table = d.findChild<QTableWidget *>("lcPoses");
+        QCOMPARE(table->rowCount(), 41);
+        capture(d, "lc");
+        auto dir = d.findChild<QComboBox *>("lcDirection");
+        auto mat = d.findChild<QLabel *>("lcMatrix");
+        auto original = mat->text();
+        dir->setCurrentIndex(1);
+        QVERIFY(original != mat->text());
+        table->selectRow(0);
+        table->selectRow(7);
+        LcWorkspace copy(&w);
+        copy.open(out + "/lc.json");
+        QVERIFY(copy.report() == d.report());
+        QFile f(out + "/planes.csv");
+        QVERIFY(f.open(QIODevice::Append));
+        f.write("damage");
+        f.close();
+        LcWorkspace broken(&w);
+        broken.open(out + "/lc.json");
+        QVERIFY(broken.report().empty());
+    }
+    void planes() {
+        MainWindow w;
+        auto cfg = qEnvironmentVariable("C01_CONFIG");
+        if (!QFile::exists(cfg)) {
+            qWarning("BLOCKED_REAL_DATA");
+            return;
+        }
+        PlaneSelector d(&w);
+        d.show();
+        d.open(cfg);
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 110000);
+        QVERIFY(d.report().contains("groups"));
+        auto list = d.findChild<QListWidget *>("planeGroups");
+        auto matches = list->findItems("pose035", Qt::MatchStartsWith);
+        QVERIFY(!matches.empty());
+        list->setCurrentItem(matches.first());
+        int i = list->currentRow();
+        auto confirm = d.findChild<QPushButton *>("planeConfirm");
+        QVERIFY(confirm->isEnabled());
+        confirm->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 15000);
+        QVERIFY(d.report().at("groups")[i].at("lidar").at("assisted").get<bool>());
+        capture(d, "planes");
+        auto view = static_cast<Canvas *>(d.findChild<QGraphicsView *>("planeCloud"));
+        view->selectRegion(QRect(455, 455, 90, 90));
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 15000);
+        QCOMPARE(d.report().at("groups")[i].at("reason").get<string>(), string("sparse_roi"));
+        d.findChild<QPushButton *>("planeReset")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!d.busy(), 15000);
+        QVERIFY(!d.report().at("groups")[i].at("lidar").at("assisted").get<bool>());
+        QVERIFY(d.report().at("groups")[i].contains("inliers"));
     }
     void viReview() {
         MainWindow w;

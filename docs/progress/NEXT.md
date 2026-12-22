@@ -141,3 +141,19 @@
 
 - 旧 CLI 不识别 vi-check。重新配置后 Windows Release 命令行 1/1，构建桌面后 ctest --preset win-release --no-tests=error --output-on-failure -L '^V05$' 为 2 通过，见 build/v2-v05-cli.log 和 build/v2-v05-final.log。命令与两次采集证据见 V05-REVIEW.md、build/win-release/p04-vi-review.png。全量去掉 -L 和过滤值，66 通过、0 失败、0 跳过，见 build/v2-v05-full.log。
 - ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-V05-win64。压缩包 105 项，SHA-256 为 eccb3d401451bc11fe8f985795ace0fd16c51b6d46dc02789dd300f8a0c1dfa6。隔离 PATH 后复核桌面启动、依赖、时差、结点选型、点云及数据桥、双路视惯独立复核与 Kalibr 对照。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 C01。
+
+## C01 静态标定板提取
+
+- Windows Release 重配构建 calib_cli、mono_tests、import_ui_tests。ctest --preset win-release --no-tests=error --output-on-failure 分别加 -R '^C01_(Plane|real)$' 和 -R '^C01_ui$'，2/2 和 1/1，见 build/v2-c01-core.log、build/v2-c01-ui.log。核对截图 build/win-release/p04-planes.png。数据与命令见 C01-BOARD.md。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 C02。
+
+## C02 静态平面求解
+
+- Windows Release 构建 calib_cli、mono_tests。原 CLI 不识别 lc-solve，新增后 ctest --preset win-release --no-tests=error --output-on-failure -L '^C02$' 得到 2/2，见 build/v2-c02-final.log。数据 runs/c01-block、runs/c02-first 与命令见 C02-SOLVE.md。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 C03。
+
+## C03 静态投影与留出复核
+
+- Windows Release 构建 calib_cli、mono_tests、import_ui_tests。ctest --preset win-release --no-tests=error --output-on-failure -L '^C03$' 为 3/3，见 build/v2-c03-final.log。命令见 C03-CHECK.md。证据 runs/c03-first、build/win-release/p04-lc.png。全量首轮 73/74，见 build/v2-c03-full.log。M01_ui 的困难帧被 C01 二次搜索改变，已将二次搜索限定为静态雷达相机专用，保持双目旧检测和缓存行为。重建全目标后加 -R '^(M01_ui|C01_real)$' 为 2/2，见 build/v2-c03-fix.log。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-C03.1-win64，108 项，SHA-256 为 2b0aef953046d1d1e182d9c0a707943a2c0d1c94ce0e8fd62c86cfcf718fdf50。隔离 PATH 复验启动、依赖、数据桥、视惯、点云、实拍静态外参和留出报告。使用 C03.1，弃用初版 C03。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 L01。

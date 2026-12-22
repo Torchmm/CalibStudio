@@ -33,9 +33,9 @@ V02,原生视惯联合优化,V01 D06,implemented,src/vi/ViSolver.cpp src/vi/ViIn
 V03,刚性多相机与 IMU,V02 M06,implemented,src/vi/RigViSolver.cpp src/gui/ViWorkspace.cpp,V03_RigVi V03_real V03_ui,docs/progress/V03-RIG-VI.md build/v2-v03-final.log,缺四目实际采集和独立组内测量,V04 Kalibr 对照与回读
 V04,Kalibr 对照与回读,V02 D04,implemented,bridges/kalibr/bridge.py src/export/KalibrIO.cpp src/gui/ViWorkspace.cpp,V04_Kalibr V04_real V03_ui,docs/progress/V04-KALIBR.md build/v2-v04-final.log,已导入官方相机链、文本报告及日志。待目标环境执行,V05 视惯复核
 V05,视惯复核,V03,implemented,src/validation/ViChecks.cpp src/gui/ViReviewer.cpp,V05_real V05_ui,docs/progress/V05-REVIEW.md build/v2-v05-final.log,两次真实双路已对照。缺已知触发与独立硬件复验,C01 静态标定板提取
-C01,静态标定板提取,D03 M01,todo,,,,,"核对 lc/BoardExtractor.cpp, gui/PlaneSelector.cpp"
-C02,平面初值与精化,C01,todo,,,,,"核对 lc/PlaneSeed.cpp, lc/LcSolver.cpp"
-C03,点云投影和独立复核,C02,todo,,,,,"核对 lc/Projection.cpp, gui/LcWorkspace.cpp, validation/LcChecks.cpp"
+C01,静态标定板提取,D03 M01,implemented,src/lc/BoardExtractor.cpp src/gui/PlaneSelector.cpp,C01_Plane C01_real C01_ui,docs/progress/C01-BOARD.md build/v2-c01-core.log build/v2-c01-ui.log,实拍棋盘已核对。缺独立编码板与镜面实拍,C02 平面初值与精化
+C02,平面初值与精化,C01,implemented,src/lc/PlaneSeed.cpp src/lc/LcSolver.cpp,C02_Static C02_real,docs/progress/C02-SOLVE.md build/v2-c02-final.log,实拍 16 姿态自动求解。未测物理厚度与外缘,C03 点云投影与独立复核
+C03,点云投影和独立复核,C02,implemented,src/lc/Projection.cpp src/validation/LcChecks.cpp src/gui/LcWorkspace.cpp,C03_Projection C03_real C03_ui,docs/progress/C03-CHECK.md build/v2-c03-final.log build/v2-c03-fix.log,鱼眼实拍 11 组留出。仍缺另一批独立外参和板厚测量,L01 扫描运动与轨迹初值
 L01,扫描运动与轨迹初值,D03 D06,todo,,,,,"核对 li/ScanOdometry.cpp, li/LiSeed.cpp"
 L02,逐点补偿与局部地图,L01,todo,,,,,"核对 li/Deskewer.cpp, li/SurfelMap.cpp"
 L03,雷达惯性优化,L02,todo,,,,,"核对 li/LiSolver.cpp, li/PointPlaneFactor.hpp"
