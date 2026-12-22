@@ -32,6 +32,8 @@ mono::J capabilities() {
                   {"rig_export", true},
                   {"channels", true},
                   {"allan", true},
+                  {"timecheck", true},
+                  {"trajectory_check", true},
                   {"cloud_index", true},
                   {"bridge_read", true},
                   {"rig", false},

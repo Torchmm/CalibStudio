@@ -8,6 +8,8 @@
 #include "streams/PcdReader.hpp"
 #include "streams/BridgeReader.hpp"
 #include "time/Diagnostics.hpp"
+#include "time/LagSearch.hpp"
+#include "trajectory/Selection.hpp"
 #include "vi/Allan.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
@@ -53,6 +55,9 @@ static int execute(vector<string> args) {
                "calib_cli bridge-read --input BRIDGE_DIR\n"
                "calib_cli cloud-index --config INPUT.json --output NEW_DIR\n"
                "calib_cli cloud-block --input INDEX --scan N --block N\n"
+               "calib_cli trajectory-check --config INPUT.json\n"
+               "calib_cli board-motion --config INPUT.json\n"
+               "calib_cli timecheck --config INPUT.json --output NEW_DIR\n"
                "calib_cli allan --config INPUT.json --output NEW_DIR\n"
                "calib_cli channels --config INPUT.json --output NEW_DIR\n"
                "calib_cli rig-export --input PREPARED --bundle BUNDLE --reference ID --cameras A B --output "
@@ -106,6 +111,35 @@ static int execute(vector<string> args) {
             for (auto &point : points)
                 rows.push_back(studio::describePoint(point));
             std::cout << J{{"points", std::move(rows)}}.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "trajectory-check") {
+            if (args.size() != 4 || args[2] != "--config")
+                throw std::invalid_argument("trajectory-check --config INPUT.json");
+            auto file = fs::u8path(args[3]);
+            auto channels = studio::analyzeChannels(J::parse(bytes(file)), file.parent_path(), job);
+            if (channels.streams.size() != 1)
+                throw std::invalid_argument("single IMU source required");
+            std::cout << studio::trajectory::compareKnots(channels.streams.front(), job).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "board-motion") {
+            if (args.size() != 4 || args[2] != "--config")
+                throw std::invalid_argument("board-motion --config INPUT.json");
+            auto file = fs::u8path(args[3]);
+            auto result = studio::boardRates(J::parse(bytes(file)).at("camera"), file.parent_path(), job);
+            std::cout << J{{"rates", result.rates.size()}, {"frames", std::move(result.frames)}}.dump()
+                      << std::endl;
+            return 0;
+        }
+        if (args[1] == "timecheck") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("timecheck --config INPUT.json --output NEW_DIR");
+            std::signal(SIGINT, [](int) { job.cancel = true; });
+            auto file = fs::u8path(args[3]);
+            auto result = studio::timeCheck(J::parse(bytes(file)), file.parent_path(), job);
+            studio::saveLag(result, fs::u8path(args[5]), job);
+            std::cout << result.dump() << std::endl;
             return 0;
         }
         if (args[1] == "allan") {

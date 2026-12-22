@@ -26,8 +26,8 @@ D01,通道和时间质检,P03 P05,implemented,src/streams/CsvReader.cpp src/time
 D02,噪声与静止分析,D01,implemented,src/vi/Allan.cpp src/vi/ImuProfile.cpp src/gui/ImuNoise.cpp,D02_Allan D02_cli D02_real D02_ui,docs/progress/D02-NOISE.md build/v2-d02-final.log,缺可识别游走主导区的长稳定实测。原始尺度有告警,D03 点云读取和索引
 D03,点云读取和索引,P03 P05,implemented,src/streams/PcdReader.cpp src/streams/PointTime.cpp src/gui/CloudViewer.cpp,D03_cli D03_real D03_ui,docs/progress/D03-CLOUD.md build/v2-d03-final.log,缺真实逐点时刻和不同扫描模式的硬件复测,D04 机器人操作系统数据桥
 D04,机器人操作系统数据桥,D01 D03,implemented,bridges/bag.py bridges/ros1 bridges/ros2 src/streams/BridgeReader.cpp src/gui/BagImport.cpp,D04_real D04_ui scripts/accept_tum_bag.py,docs/progress/D04-BRIDGE.md build/v2-d04-repeat.log,缺设备直接生成的 ROS 2 与 Livox 记录,D05 时差扫描与可视化
-D05,时差扫描与可视化,D01 T09,todo,,,,,"核对 time/LagSearch.cpp, gui/LagPlot.cpp"
-D06,连续时间公共引擎,D02 P05,todo,,,,,"核对 trajectory/Spline.cpp, trajectory/ImuFactors.hpp, trajectory/TimeSupport.cpp"
+D05,时差扫描与可视化,D01 T09,implemented,src/time/LagSearch.cpp src/vi/VisualMotion.cpp src/gui/LagPlot.cpp,D05_cli D05_real D05_ui,docs/progress/D05-LAG.md build/v2-d05-final.log,已校正双路两次实拍仅支持残余时差诊断。待已知触发复测,D06 连续时间公共引擎
+D06,连续时间公共引擎,D02 P05,implemented,src/trajectory/Spline.cpp src/trajectory/ImuFactors.hpp src/trajectory/TimeSupport.cpp src/trajectory/Selection.cpp,D06_Spline D06_real,docs/progress/D06-SPLINE.md build/v2-d06-final.log,独立实拍结点选型通过。后续需随联合求解复核,V01 视觉运动和自动粗对齐
 V01,视觉运动和自动粗对齐,D05 M01,todo,,,,,"核对 vi/VisualMotion.cpp, vi/HandEyeSeed.cpp"
 V02,原生视惯联合优化,V01 D06,todo,,,,,"核对 vi/ViSolver.cpp, vi/CameraSplineFactor.hpp"
 V03,刚性多相机与 IMU,V02 M06,todo,,,,,"核对 vi/RigViSolver.cpp, gui/ViWorkspace.cpp"

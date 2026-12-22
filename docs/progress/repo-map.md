@@ -19,10 +19,12 @@
 |streams / time / gui|src/streams/CsvReader.cpp、src/time/Diagnostics.cpp、src/gui/Timeline.cpp|channels，D01_cli、D01_real、D01_ui，见 D01-CHANNELS.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|
+|trajectory|src/trajectory/Spline.cpp、src/trajectory/ImuFactors.hpp、src/trajectory/TimeSupport.cpp、src/trajectory/Selection.cpp|trajectory-check，D06_Spline、D06_real，见 D06-SPLINE.md|
+|time / vi / gui|src/time/LagSearch.cpp、src/vi/VisualMotion.cpp、src/gui/LagPlot.cpp|board-motion、timecheck，D05_cli、D05_real、D05_ui，见 D05-LAG.md|
 |bridges / streams / gui|bridges/bag.py、src/streams/BridgeReader.cpp、src/gui/BagImport.cpp|bridge-read，D04_real、D04_ui、accept_tum_bag.py，见 D04-BRIDGE.md|
 |数据与交接|data/sample 13 张、data/wide 和 data/wide-right 各 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|
 |原型|docs/prototype 内为离线评审工具，独立于原生应用|不作为求解或硬件验收证据|
 
 ## 缺口
 
-OpenCV 提供左右配对图，但没有已核验的触发或曝光时间。尚缺可验证同步的双目及四目实拍、实体基线测量、带时间定义的 IMU、点云、外部桥和目标设备验证。Ubuntu、Windows 调试配置及离线安装需单独验收。V2 其余工作以 tasks.csv 和 acceptance.csv 为准。
+OpenCV 提供左右配对图，但没有已核验的触发或曝光时间。尚缺可验证同步的双目及四目实拍、实体基线测量、原始硬件触发对照、动态点云、外部标定桥和目标设备验证。Ubuntu、Windows 调试配置及离线安装需单独验收。V2 其余工作以 tasks.csv 和 acceptance.csv 为准。

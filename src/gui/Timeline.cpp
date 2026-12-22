@@ -1,5 +1,6 @@
 #include "Timeline.hpp"
 #include "ImuNoise.hpp"
+#include "LagPlot.hpp"
 #include <QtConcurrent>
 namespace studio {
 namespace {
@@ -254,7 +255,10 @@ Timeline::Timeline(QWidget *parent) : QDialog(parent) {
     noise->setEnabled(false);
     connect(noise, &QPushButton::clicked, this,
             [this] { ImuNoise(this, data, select->currentIndex()).exec(); });
-    for (auto b : {open, jump, noise, save, cancel})
+    lag = new QPushButton("配对时差…");
+    lag->setEnabled(false);
+    connect(lag, &QPushButton::clicked, this, [this] { LagPlot(this, data, select->currentIndex()).exec(); });
+    for (auto b : {open, jump, noise, lag, save, cancel})
         header->addWidget(b);
     jump->setEnabled(false);
     save->setEnabled(false);
@@ -380,6 +384,7 @@ void Timeline::display() {
     if (!data || select->currentIndex() < 0)
         return;
     auto &c = data->streams.at(select->currentIndex());
+    lag->setEnabled(c.paired);
     noise->setEnabled(c.acceleration && !c.paired);
     auto &d = c.info;
     auto fmt = [&](string key, double scale = 1.) {

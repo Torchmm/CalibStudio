@@ -105,3 +105,14 @@
 
 - D03 基线 3/3。原程序不支持 bridge-read。单进程构建后 python scripts/accept_bag.py --cli build/win-release/bin/calib_cli.exe --out runs/d04-repeat 验证三种容器各 124 条。ctest --preset win-release --no-tests=error --output-on-failure -L '^D04$' 初测 0/2。SQLite URI 遇沙箱临时路径中的 # 发生截断，复现后将测试录制目录改至 build，加入分片测试。复跑 2 通过、0 失败、0 跳过，见 build/v2-d04-{first,repeat}.log，截图 build/win-release/p04-bag-read.png。
 - 另运行 scripts/accept_tum_bag.py 检查官方校正序列 12421 条图像和 IMU 消息。实测命令见 D04-BRIDGE.md 和 runs/d04-tum1/evidence.json。独立设备 ROS 2 和 Livox 实录仍缺。下一条命令 ctest --preset win-release --no-tests=error --output-on-failure -L '^D04$'，继续 D05。
+
+## D05 时差扫描与复核
+
+- D04 桌面包 SHA-256 为 a0db9eae716cf27f6ed97f978981bcf191a37fddeda98baf8ff5a767780fffbd。第二段官方动态录制由 scripts/accept_tum_bag.py 读回 12695 条，见 runs/d04-tum2/evidence.json。
+- 配对正负及退化命令行 1/1，见 build/v2-d05-cli.log。实拍初次因角点内缩缺共同样本。原图亚像素后第二段两路留出相关 0.825、0.842 未通过。加入切平面单应筛选，保留原复核门槛，四组均通过独立复算。详情见 D05-LAG.md，证据 runs/d05-{1,2}-{0,1}-plane。第二段留出零偏移略优，不能直接确认为硬件延时。
+- 补齐 Qt 测试缺失的声明后，ctest --preset win-release --no-tests=error --output-on-failure -L '^D05$' 为 3 通过、0 失败、0 跳过。见 build/v2-d05-final.log，桌面截图 build/win-release/p04-lag.png。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests -- /nr:false，继续 D06。
+
+## D06 连续时间公共引擎
+
+- 初次构建 D06_Spline 缺 ImuFactors.hpp。实现后 build/v2-d06-initial.log 通过 1/1，增加自动微分与求解回归后 5 项 GoogleTest 全过。基线 CLI 不识别 trajectory-check。添加后重配 Windows Release 并全量构建，ctest --preset win-release --no-tests=error --output-on-failure -L '^D06$' 为 2 通过、0 失败、0 跳过。见 build/v2-d06-final.log。结点复核命令和指标见 D06-SPLINE.md，数据见 build/d06-knots.json。
+- 全量去掉 -L 和过滤值，55 通过、0 失败、0 跳过，见 build/v2-d06-full.log。./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-D06-win64 生成 99 项压缩包，SHA-256 为 f9a00430a04dad3812f5458a1bd78d4b5603f72b6ea1180538b9fb5ad258dafc。隔离 PATH 复测桌面、依赖、点云、桥回读、实拍时差及结点选型，验算与存档一致。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 V01。

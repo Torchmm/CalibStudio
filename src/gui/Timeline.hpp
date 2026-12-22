@@ -11,7 +11,7 @@ class Timeline final : public QDialog {
   private:
     std::shared_ptr<Channels> data;
     std::shared_ptr<Job> job;
-    QPushButton *open, *save, *jump, *cancel, *noise;
+    QPushButton *open, *save, *jump, *cancel, *noise, *lag;
     QLabel *summary, *status, *alerts;
     QComboBox *select;
     QTableView *rows;

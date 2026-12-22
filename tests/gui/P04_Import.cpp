@@ -1,5 +1,7 @@
 #include "gui/MainWindow.hpp"
 #include "gui/Timeline.hpp"
+#include "gui/LagPlot.hpp"
+#include "time/LagSearch.hpp"
 #include "gui/ImuNoise.hpp"
 #include "gui/CloudViewer.hpp"
 #include "gui/BagImport.hpp"
@@ -30,6 +32,37 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void lag() {
+        MainWindow w;
+        LagPlot dialog(&w);
+        dialog.show();
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        QFile f(root.filePath("配对.csv"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        auto wave = LagPlot::example();
+        QCOMPARE(f.write(wave), wave.size());
+        f.close();
+        dialog.analyze(f.fileName());
+        auto cursor = dialog.findChild<QDoubleSpinBox *>("lagCursor");
+        QTRY_VERIFY_WITH_TIMEOUT(cursor->isEnabled(), 10000);
+        QVERIFY(std::abs(cursor->value() - 12) < .2);
+        auto chart = dialog.findChild<QWidget *>("lagChart");
+        QTest::mouseClick(chart, Qt::LeftButton, {}, QPoint(76 + (chart->width() - 110) / 4, 70));
+        QVERIFY(std::abs(cursor->value() + 20) < .2);
+        cursor->setValue(7.3);
+        QCOMPARE(cursor->value(), 7.3);
+        dialog.findChild<QComboBox *>("lagAxis")->setCurrentIndex(1);
+        dialog.findChild<QPushButton *>("bestLag")->click();
+        QVERIFY(std::abs(cursor->value() - 12) < .2);
+        capture(dialog, "lag");
+        Job token;
+        auto dest = fs::u8path(root.filePath("result").toStdString());
+        saveLag(dialog.report(), dest, token);
+        LagPlot replay(&w);
+        replay.analyze(root.filePath("result/timecheck.json"));
+        QTRY_VERIFY_WITH_TIMEOUT(replay.report() == dialog.report(), 5000);
     }
     void bag() {
         MainWindow w;
