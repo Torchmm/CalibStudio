@@ -18,7 +18,7 @@ class MainWindow final : public QMainWindow {
     QLineEdit *search;
     QPlainTextEdit *details, *diagnostics, *issues;
     QLabel *empty, *state;
-    QPushButton *load, *profiles, *create, *dropZone, *rigBtn, *timingBtn, *lagBtn, *cloudBtn;
+    QPushButton *load, *profiles, *create, *dropZone, *rigBtn, *timingBtn, *lagBtn, *viBtn, *cloudBtn;
     Canvas *canvas;
     QTabWidget *evidence;
     QList<QPushButton *> metrics;

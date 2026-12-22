@@ -24,7 +24,7 @@ profile=dict(schema_version=1,model="opencv_fisheye",image_size=cam["resolution"
              source="TUM VI pinhole-equi-512",source_sha256=hashlib.sha256(args.intrinsics.read_bytes()).hexdigest())
 target=dict(schema_version=2,board_id="tum",kind=grid["target_type"],cols=grid["tagCols"],rows=grid["tagRows"],
             feature_mm=grid["tagSize"]*1000,gap_ratio=grid["tagSpacing"],dictionary="36h11")
-camera=dict(profile=profile,target=target,fixed_board=True,layout="kalibr",meaning="mid",
+camera=dict(sensor_id=args.camera,profile=profile,target=target,fixed_board=True,layout="kalibr",meaning="mid",
             timing=args.camera+"/timing.csv",shutter="global",max_gap_ns=80000000)
 request=dict(channels=[dict(id="imu0",path="imu0/imu.csv",expected_hz=200)],camera=camera,
              lag=dict(min_ms=-40,max_ms=40))

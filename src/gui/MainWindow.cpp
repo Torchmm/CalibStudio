@@ -2,6 +2,7 @@
 #include "RigInspector.hpp"
 #include "Timeline.hpp"
 #include "LagPlot.hpp"
+#include "ViWorkspace.hpp"
 #include "CloudViewer.hpp"
 #include "BagImport.hpp"
 #include "ImportWizard.hpp"
@@ -171,6 +172,8 @@ MainWindow::MainWindow() {
     connect(timingBtn, &QPushButton::clicked, this, [this] { Timeline(this).exec(); });
     lagBtn = button(tools, "时差扫描…", "timecheck");
     connect(lagBtn, &QPushButton::clicked, this, [this] { LagPlot(this).exec(); });
+    viBtn = button(tools, "视惯联合…", "viSolve");
+    connect(viBtn, &QPushButton::clicked, this, [this] { ViWorkspace(this).exec(); });
     cloudBtn = button(tools, "点云查看…", "cloudReview");
     connect(cloudBtn, &QPushButton::clicked, this, [this] { CloudViewer(this).exec(); });
     canvas = new Canvas;
@@ -230,6 +233,7 @@ void MainWindow::selectPage(int id) {
     pages->setCurrentIndex(id ? 1 : 0);
     lvi->setVisible(id == 3);
     rigBtn->setVisible(id == 1);
+    viBtn->setVisible(id == 2);
     lagBtn->setVisible(id == 2);
     timingBtn->setVisible(id >= 2);
     cloudBtn->setVisible(id == 3);
@@ -240,6 +244,7 @@ void MainWindow::selectPage(int id) {
 void MainWindow::refresh() {
     bool free = !mono->busy;
     rigBtn->setEnabled(free);
+    viBtn->setEnabled(free);
     lagBtn->setEnabled(free);
     timingBtn->setEnabled(free);
     cloudBtn->setEnabled(free);

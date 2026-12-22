@@ -28,11 +28,11 @@ D03,点云读取和索引,P03 P05,implemented,src/streams/PcdReader.cpp src/stre
 D04,机器人操作系统数据桥,D01 D03,implemented,bridges/bag.py bridges/ros1 bridges/ros2 src/streams/BridgeReader.cpp src/gui/BagImport.cpp,D04_real D04_ui scripts/accept_tum_bag.py,docs/progress/D04-BRIDGE.md build/v2-d04-repeat.log,缺设备直接生成的 ROS 2 与 Livox 记录,D05 时差扫描与可视化
 D05,时差扫描与可视化,D01 T09,implemented,src/time/LagSearch.cpp src/vi/VisualMotion.cpp src/gui/LagPlot.cpp,D05_cli D05_real D05_ui,docs/progress/D05-LAG.md build/v2-d05-final.log,已校正双路两次实拍仅支持残余时差诊断。待已知触发复测,D06 连续时间公共引擎
 D06,连续时间公共引擎,D02 P05,implemented,src/trajectory/Spline.cpp src/trajectory/ImuFactors.hpp src/trajectory/TimeSupport.cpp src/trajectory/Selection.cpp,D06_Spline D06_real,docs/progress/D06-SPLINE.md build/v2-d06-final.log,独立实拍结点选型通过。后续需随联合求解复核,V01 视觉运动和自动粗对齐
-V01,视觉运动和自动粗对齐,D05 M01,todo,,,,,"核对 vi/VisualMotion.cpp, vi/HandEyeSeed.cpp"
-V02,原生视惯联合优化,V01 D06,todo,,,,,"核对 vi/ViSolver.cpp, vi/CameraSplineFactor.hpp"
-V03,刚性多相机与 IMU,V02 M06,todo,,,,,"核对 vi/RigViSolver.cpp, gui/ViWorkspace.cpp"
-V04,Kalibr 对照与回读,V02 D04,todo,,,,,"核对 ../bridges/kalibr/, export/KalibrIO.cpp"
-V05,视惯复核,V03,todo,,,,,"核对 validation/ViChecks.cpp, gui/ViReviewer.cpp"
+V01,视觉运动和自动粗对齐,D05 M01,implemented,src/vi/VisualMotion.cpp src/vi/HandEyeSeed.cpp,V01_HandEye V01_real,docs/progress/V01-HANDEYE.md build/v2-v01-first.log,待现场已知触发与量程复核,V02 原生视惯联合优化
+V02,原生视惯联合优化,V01 D06,implemented,src/vi/ViSolver.cpp src/vi/ViInitializer.cpp src/vi/ViAdjustment.cpp src/vi/CameraSplineFactor.hpp src/trajectory/SparseSolve.cpp,V02_Vi V02_real,docs/progress/V02-VI.md build/v2-v02-final.log,待原始硬件触发对照与完整可观性复核,V03 刚性多相机与 IMU
+V03,刚性多相机与 IMU,V02 M06,implemented,src/vi/RigViSolver.cpp src/gui/ViWorkspace.cpp,V03_RigVi V03_real V03_ui,docs/progress/V03-RIG-VI.md build/v2-v03-final.log,缺四目实际采集和独立组内测量,V04 Kalibr 对照与回读
+V04,Kalibr 对照与回读,V02 D04,implemented,bridges/kalibr/bridge.py src/export/KalibrIO.cpp src/gui/ViWorkspace.cpp,V04_Kalibr V04_real V03_ui,docs/progress/V04-KALIBR.md build/v2-v04-final.log,已导入官方相机链、文本报告及日志。待目标环境执行,V05 视惯复核
+V05,视惯复核,V03,implemented,src/validation/ViChecks.cpp src/gui/ViReviewer.cpp,V05_real V05_ui,docs/progress/V05-REVIEW.md build/v2-v05-final.log,两次真实双路已对照。缺已知触发与独立硬件复验,C01 静态标定板提取
 C01,静态标定板提取,D03 M01,todo,,,,,"核对 lc/BoardExtractor.cpp, gui/PlaneSelector.cpp"
 C02,平面初值与精化,C01,todo,,,,,"核对 lc/PlaneSeed.cpp, lc/LcSolver.cpp"
 C03,点云投影和独立复核,C02,todo,,,,,"核对 lc/Projection.cpp, gui/LcWorkspace.cpp, validation/LcChecks.cpp"

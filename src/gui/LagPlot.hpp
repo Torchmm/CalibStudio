@@ -7,6 +7,7 @@ class LagPlot final : public QDialog {
     explicit LagPlot(QWidget *, std::shared_ptr<const Channels> channels = {}, int index = -1);
     ~LagPlot() override;
     void analyze(QString);
+    void display(J);
     static QByteArray example();
     const J &report() const { return data; }
 
@@ -19,7 +20,6 @@ class LagPlot final : public QDialog {
     QPushButton *apply, *save, *open, *stop;
     QWidget *plot;
     void run(QString file, std::shared_ptr<const Channels> c = {}, int index = -1);
-    void display(J);
     void updateCursor();
 };
 } // namespace studio

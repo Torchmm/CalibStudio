@@ -11,6 +11,10 @@
 #include "time/LagSearch.hpp"
 #include "trajectory/Selection.hpp"
 #include "vi/Allan.hpp"
+#include "vi/HandEyeSeed.hpp"
+#include "vi/ViSolver.hpp"
+#include "validation/ViChecks.hpp"
+#include "export/KalibrIO.hpp"
 #include "app/TransformService.hpp"
 #include "target/TargetRegistry.hpp"
 #include "rig/GroupBuilder.hpp"
@@ -55,6 +59,12 @@ static int execute(vector<string> args) {
                "calib_cli bridge-read --input BRIDGE_DIR\n"
                "calib_cli cloud-index --config INPUT.json --output NEW_DIR\n"
                "calib_cli cloud-block --input INDEX --scan N --block N\n"
+               "calib_cli kalibr-export --input VI_DIR --output NEW_DIR\n"
+               "calib_cli kalibr-compare --input VI_DIR --external EXTERNAL_DIR --output NEW_DIR\n"
+               "calib_cli vi-check --input VI_DIR [--compare OTHER_DIR] [--camera ID] [--rx-deg D ... "
+               "--dx-mm MM ... --dt-ms MS]\n"
+               "calib_cli vi-solve --config INPUT.json --output NEW_DIR\n"
+               "calib_cli vi-seed --config INPUT.json --output NEW_DIR\n"
                "calib_cli trajectory-check --config INPUT.json\n"
                "calib_cli board-motion --config INPUT.json\n"
                "calib_cli timecheck --config INPUT.json --output NEW_DIR\n"
@@ -111,6 +121,71 @@ static int execute(vector<string> args) {
             for (auto &point : points)
                 rows.push_back(studio::describePoint(point));
             std::cout << J{{"points", std::move(rows)}}.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "kalibr-export" || args[1] == "kalibr-compare") {
+            bool compare = args[1] == "kalibr-compare";
+            if (args.size() != (compare ? 8 : 6) || args[2] != "--input" ||
+                args[args.size() - 2] != "--output" || (compare && args[4] != "--external"))
+                throw std::invalid_argument("kalibr-export/compare arguments");
+            auto src = fs::u8path(args[3]), dst = fs::u8path(args.back());
+            auto out = compare ? studio::kalibr::compare(src, fs::u8path(args[5]), dst, job)
+                               : studio::kalibr::exchange(src, dst, job);
+            std::cout << out.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "vi-check") {
+            if (args.size() < 4 || args.size() % 2 || args[2] != "--input")
+                throw std::invalid_argument("vi-check --input VI_DIR [options]");
+            auto d = studio::vi::readResult(fs::u8path(args[3]));
+            J other;
+            string id;
+            studio::vi::Perturbation p;
+            std::map<string, double *> fields = {{"--rx-deg", &p.degrees[0]}, {"--ry-deg", &p.degrees[1]},
+                                                 {"--rz-deg", &p.degrees[2]}, {"--dx-mm", &p.mm[0]},
+                                                 {"--dy-mm", &p.mm[1]},       {"--dz-mm", &p.mm[2]},
+                                                 {"--dt-ms", &p.ms}};
+            std::set<string> used;
+            for (size_t i = 4; i < args.size(); i += 2) {
+                auto arg = args[i], value = args[i + 1];
+                if (!used.insert(arg).second)
+                    throw std::invalid_argument("duplicate option");
+                if (arg == "--compare")
+                    other = studio::vi::readResult(fs::u8path(value));
+                else if (arg == "--camera")
+                    id = value;
+                else {
+                    size_t end;
+                    double n = std::stod(value, &end);
+                    if (end != value.size() || !fields.count(arg))
+                        throw std::invalid_argument("invalid vi-check argument");
+                    *fields.at(arg) = n;
+                }
+            }
+            std::cout << studio::vi::check(d, other, id, p).dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "vi-solve") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("vi-solve --config INPUT.json --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto out = studio::vi::solve(J::parse(bytes(file)), file.parent_path(), job);
+            studio::vi::save(out, fs::u8path(args[5]), job);
+            out["holdout_rms_px"] = out.at("holdout").at("rms_px");
+            for (auto key : {"training", "holdout", "seed"})
+                out.erase(key);
+            std::cout << out.dump() << std::endl;
+            return 0;
+        }
+        if (args[1] == "vi-seed") {
+            if (args.size() != 6 || args[2] != "--config" || args[4] != "--output")
+                throw std::invalid_argument("vi-seed --config INPUT.json --output NEW_DIR");
+            auto file = fs::u8path(args[3]);
+            auto out = studio::vi::seed(J::parse(bytes(file)), file.parent_path(), job);
+            studio::vi::saveSeed(out, fs::u8path(args[5]), job);
+            out.erase("timing");
+            out.erase("request");
+            std::cout << out.dump() << std::endl;
             return 0;
         }
         if (args[1] == "trajectory-check") {

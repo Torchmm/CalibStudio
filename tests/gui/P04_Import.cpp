@@ -1,6 +1,9 @@
 #include "gui/MainWindow.hpp"
 #include "gui/Timeline.hpp"
 #include "gui/LagPlot.hpp"
+#include "gui/ViWorkspace.hpp"
+#include "gui/ViReviewer.hpp"
+#include "validation/ViChecks.hpp"
 #include "time/LagSearch.hpp"
 #include "gui/ImuNoise.hpp"
 #include "gui/CloudViewer.hpp"
@@ -32,6 +35,51 @@ class ImportCheck : public QObject {
         for (auto font : {"msyh.ttc", "msyhbd.ttc"})
             QFontDatabase::addApplicationFont(qEnvironmentVariable("WINDIR") + "/Fonts/" + font);
 #endif
+    }
+    void viReview() {
+        MainWindow w;
+        auto first = fs::u8path(qEnvironmentVariable("V05_A").toStdString());
+        auto second = fs::u8path(qEnvironmentVariable("V05_B").toStdString());
+        if (!fs::exists(first / "vi.json") || !fs::exists(second / "vi.json")) {
+            qWarning("BLOCKED_REAL_DATA");
+            return;
+        }
+        auto a = vi::readResult(first);
+        auto snapshot = a.dump();
+        ViReviewer review(&w, a);
+        review.show();
+        review.compareWith(vi::readResult(second));
+        QVERIFY(review.report().at("independent_recordings").get<bool>());
+        review.findChild<QComboBox *>("viReviewCamera")->setCurrentIndex(1);
+        review.findChild<QComboBox *>("viReviewSegment")->setCurrentIndex(1);
+        review.findChild<QComboBox *>("viReviewSignal")->setCurrentIndex(1);
+        review.findChild<QDoubleSpinBox *>("trial4")->setValue(3);
+        QVERIFY(review.report().at("manual").get<bool>());
+        QVERIFY(review.report().at("rms_px") > review.report().at("baseline_px"));
+        capture(review, "vi-review");
+        review.findChild<QPushButton *>("viReset")->click();
+        QVERIFY(!review.report().at("manual").get<bool>());
+        QVERIFY(snapshot == a.dump());
+    }
+    void vi() {
+        MainWindow w;
+        ViWorkspace dialog(&w);
+        dialog.show();
+        dialog.open(qEnvironmentVariable("V03_INPUT"));
+        auto solve = dialog.findChild<QPushButton *>("solveVI");
+        QVERIFY(solve->isEnabled());
+        solve->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.busy(), 300000);
+        QVERIFY2(!dialog.report().empty(), qPrintable(dialog.findChild<QLabel *>("viStatus")->text()));
+        auto cameras = dialog.findChild<QTableWidget *>("viCameras");
+        QCOMPARE(cameras->rowCount(), 2);
+        cameras->selectRow(1);
+        capture(dialog, "vi");
+        auto dest = qEnvironmentVariable("V03_OUTPUT");
+        dialog.saveTo(dest);
+        ViWorkspace replay(&w);
+        replay.open(dest + "/vi.json");
+        QCOMPARE(replay.report().at("T_I_R").dump(), dialog.report().at("T_I_R").dump());
     }
     void lag() {
         MainWindow w;

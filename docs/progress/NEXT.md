@@ -116,3 +116,28 @@
 
 - 初次构建 D06_Spline 缺 ImuFactors.hpp。实现后 build/v2-d06-initial.log 通过 1/1，增加自动微分与求解回归后 5 项 GoogleTest 全过。基线 CLI 不识别 trajectory-check。添加后重配 Windows Release 并全量构建，ctest --preset win-release --no-tests=error --output-on-failure -L '^D06$' 为 2 通过、0 失败、0 跳过。见 build/v2-d06-final.log。结点复核命令和指标见 D06-SPLINE.md，数据见 build/d06-knots.json。
 - 全量去掉 -L 和过滤值，55 通过、0 失败、0 跳过，见 build/v2-d06-full.log。./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-D06-win64 生成 99 项压缩包，SHA-256 为 f9a00430a04dad3812f5458a1bd78d4b5603f72b6ea1180538b9fb5ad258dafc。隔离 PATH 复测桌面、依赖、点云、桥回读、实拍时差及结点选型，验算与存档一致。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 V01。
+
+## V01 固定靶运动与旋转初值
+
+- 基线 CLI 未识别 vi-seed，修复 Eigen 显式构造后执行 ctest --preset win-release --no-tests=error --output-on-failure -L '^V01$'，2 通过、0 失败、0 跳过。见 build/v2-v01-first.log。两次双路原图分别经独立脚本复核，证据 runs/v01-{1,2}-{0,1}/independent.json。命令与方向见 V01-HANDEYE.md。
+- D06 已发布到 codex/v2-d06，GitHub 7ddfeeb51b7a497f4869aa281c53576b23143a43。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 V02。
+
+## V02 原生视惯联合优化
+
+- 旧 CLI 不支持 vi-solve。首次自动化失败由本机 Ceres 禁用稀疏后端引起，见 build/v2-v02-first.log。保留 Ceres 流形和自动微分，改用 Eigen 稀疏阻尼求解。数学回归 1/1，见 build/v2-v02-math.log。ctest --preset win-release --no-tests=error --output-on-failure -L '^V02$' 为 2 通过、0 失败、0 跳过，见 build/v2-v02-final.log。
+- 真实数据复核命令见 V02-VI.md。证据 runs/v02-{1,2}-{0,1}-first/{vi.json,independent.json}。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 V03。
+
+## V03 刚性多路视惯
+
+- Windows Release 重新配置后构建 mono_tests、calib_cli、import_ui_tests。V02 与 V03 数学测试 2/2，见 build/v2-v03-math.log。ctest --preset win-release --no-tests=error --output-on-failure -L '^V03$' 为 3 通过、0 失败、0 跳过，见 build/v2-v03-final.log。实拍及桌面命令见 V03-RIG-VI.md。截图 build/win-release/p04-vi.png。两组实拍独立与共享时钟结果 runs/v03-{1,2}-first/independent.json。
+- 下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 V04。
+
+## V04 Kalibr 交换与对照
+
+- Windows Release 重配构建 mono_tests、calib_cli。四模型回归 1/1，见 build/v2-v04-math.log。ctest --preset win-release --no-tests=error --output-on-failure -L '^V04$' 为 2 通过、0 失败、0 跳过，见 build/v2-v04-final.log。桌面新增对照和交换清单入口，构建 import_ui_tests 后 V03_ui 1/1，见 build/v2-v04-ui.log。
+- 真实数据命令见 V04-KALIBR.md。证据 runs/v04-{export,input,external,comp}。只核对已有 Kalibr 独立结果及输入回读。下一条命令 cmake --build --preset win-release --parallel 1 --target calib_cli -- /nr:false，继续 V05。
+
+## V05 视惯复核
+
+- 旧 CLI 不识别 vi-check。重新配置后 Windows Release 命令行 1/1，构建桌面后 ctest --preset win-release --no-tests=error --output-on-failure -L '^V05$' 为 2 通过，见 build/v2-v05-cli.log 和 build/v2-v05-final.log。命令与两次采集证据见 V05-REVIEW.md、build/win-release/p04-vi-review.png。全量去掉 -L 和过滤值，66 通过、0 失败、0 跳过，见 build/v2-v05-full.log。
+- ./scripts/package_windows.ps1 -Out dist/CalibStudio-2.0-V05-win64。压缩包 105 项，SHA-256 为 eccb3d401451bc11fe8f985795ace0fd16c51b6d46dc02789dd300f8a0c1dfa6。隔离 PATH 后复核桌面启动、依赖、时差、结点选型、点云及数据桥、双路视惯独立复核与 Kalibr 对照。下一条命令 cmake --build --preset win-release --parallel 1 --target mono_tests calib_cli -- /nr:false，继续 C01。

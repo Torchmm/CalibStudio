@@ -17,9 +17,16 @@
 |rig / gui|src/rig/PairSolver.cpp 联合优化与双向预测，src/gui/RigWorkspace.cpp 复查留出图与导出|calib_cli rig-pair，M02_Pair、M02_real、M02_ui，见 M02-REAL.md|
 |rig / validation / export / gui|src/rig/RigInitializer.cpp、RigBundle.cpp、StereoRectifier.cpp，src/validation/RigChecks.cpp 和 src/export/RigIO.cpp，src/gui/RigGraph.cpp、RigAdjustment.cpp、StereoCheck.cpp、RigScene.cpp|rig-graph、rig-bundle、rig-check、rig-export，M03_Graph 至 M06_Archive、M02_real、M02_ui，见 M06-REAL.md|
 |streams / time / gui|src/streams/CsvReader.cpp、src/time/Diagnostics.cpp、src/gui/Timeline.cpp|channels，D01_cli、D01_real、D01_ui，见 D01-CHANNELS.md|
+|bridges / export|bridges/kalibr/bridge.py、src/export/KalibrIO.cpp|kalibr-export、kalibr-compare，V04_Kalibr、V04_real，见 V04-KALIBR.md|
+|validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
 |vi / gui|src/vi/Allan.cpp、src/vi/ImuProfile.cpp、src/gui/ImuNoise.cpp|allan，D02_Allan、D02_cli、D02_real、D02_ui，见 D02-NOISE.md|
 |streams / gui|src/streams/PcdReader.cpp、src/streams/PointTime.cpp、src/gui/CloudViewer.cpp|cloud-index、cloud-block，D03_cli、D03_real、D03_ui，见 D03-CLOUD.md|
 |trajectory|src/trajectory/Spline.cpp、src/trajectory/ImuFactors.hpp、src/trajectory/TimeSupport.cpp、src/trajectory/Selection.cpp|trajectory-check，D06_Spline、D06_real，见 D06-SPLINE.md|
+|bridges / export|bridges/kalibr/bridge.py、src/export/KalibrIO.cpp|kalibr-export、kalibr-compare，V04_Kalibr、V04_real，见 V04-KALIBR.md|
+|validation / gui|src/validation/ViChecks.cpp、src/gui/ViReviewer.cpp|vi-check，V05_real、V05_ui，见 V05-REVIEW.md|
+|vi / gui|src/vi/RigViSolver.cpp、src/gui/ViWorkspace.cpp|vi-solve，V03_RigVi、V03_real、V03_ui，见 V03-RIG-VI.md|
+|vi / trajectory|src/vi/ViSolver.cpp、src/vi/ViAdjustment.cpp、src/trajectory/SparseSolve.cpp|vi-solve，V02_Vi、V02_real，见 V02-VI.md|
+|vi|src/vi/VisualMotion.cpp、src/vi/HandEyeSeed.cpp|vi-seed，V01_HandEye、V01_real，见 V01-HANDEYE.md|
 |time / vi / gui|src/time/LagSearch.cpp、src/vi/VisualMotion.cpp、src/gui/LagPlot.cpp|board-motion、timecheck，D05_cli、D05_real、D05_ui，见 D05-LAG.md|
 |bridges / streams / gui|bridges/bag.py、src/streams/BridgeReader.cpp、src/gui/BagImport.cpp|bridge-read，D04_real、D04_ui、accept_tum_bag.py，见 D04-BRIDGE.md|
 |数据与交接|data/sample 13 张、data/wide 和 data/wide-right 各 34 张，handoff/CalibStudio_Mono_Codex_v1.0 下有数学样例及验收契约|T11_RealImages 和 scripts/accept_mono.py|

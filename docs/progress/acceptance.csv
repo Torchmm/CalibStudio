@@ -1,11 +1,11 @@
 id,case,expected,status,evidence,blocker
 E01,附录 A R1–R6。普通与实际广角/鱼眼照片，四模型空缓存自动求解,逐模型导入、角点、求解、独立评分、校正和参数回读。任一只有合成即未完成,blocked,runs/v2-p01-real/independent.json docs/mono/ACCEPTANCE.md,R1–R5 已回归。R6 缺独立第二次采集与实物测量
 E02,双目同步板，测量实体基线。四目相邻交叠、闭环与故意断边，至少一次混合模型,双向像素预测、基线差、有效组、独立闭环。非共视相机通过图派生标记路径,blocked,docs/progress/M01-REAL.md docs/progress/M02-REAL.md docs/progress/M06-REAL.md,已复现公开图集的混合模型双向留出预测。缺可靠同步和实体基线及四目环路采集
-E03,IMU 静止长记录和两次独立动态采集，固定靶多轴转动与平移，验证已知触发,Allan 曲线、噪声来源、单/多相机外参、时差、偏置、重复性。配对角速度不算完成,blocked,docs/progress/D01-CHANNELS.md docs/progress/D02-NOISE.md docs/progress/D05-LAG.md,静止段及两次双路实拍时差已复算。缺随机游走有效区、完整联合参数和已知触发对照
+E03,IMU 静止长记录和两次独立动态采集，固定靶多轴转动与平移，验证已知触发,Allan 曲线、噪声来源、单/多相机外参、时差、偏置、重复性。配对角速度不算完成,blocked,docs/progress/D01-CHANNELS.md docs/progress/D02-NOISE.md docs/progress/D05-LAG.md docs/progress/V01-HANDEYE.md docs/progress/V02-VI.md docs/progress/V03-RIG-VI.md docs/progress/V05-REVIEW.md,静止段及两次双路实拍分路和刚性双路联合解已复算。缺随机游走有效区与已知触发对照
 E04,雷达与相机静态多姿态刚性板，另留整组未使用靶标,法向分布、实际板厚、点面和图像轮廓、独立 T_C_L_check，缺少共视不编造分数,todo,,
 E05,雷达和 IMU 实测两段，保留真实点时，多面环境、多向运动,原始/补偿厚度、留出点面残差、偏移、外参差。机械扫描与非重复扫描分别标验证情况,todo,,
 E06,同一台含三种传感器的装置，原始共时数据。有靶及无靶各运行，一路直接、四路直接、一路派生三路分别验,三类模态有效观测和共享变量、留出速度段、独立 E04、跨次复测。缺任一模式逐项列未测,todo,,
 E07,真实 USB/RTSP 和 ROS 在线流，正常录制、暂停、断连恢复、重开、转目录、重新标定,时间来源、消息数、丢失位置、频率、实际采集能力和回放一致性,todo,,
-E08,同一实验从 GUI 与 CLI 各跑一次。ROS 1、ROS 2、文件三种来源，外部对照与下游读取,稳定 ID 和状态相同，统一精度后数值在预先公布公差内，保存实际目标加载日志,blocked,docs/progress/D04-BRIDGE.md,ROS 1 真实录制和三种容器相同样本已验证。缺实际下游和外部对照
+E08,同一实验从 GUI 与 CLI 各跑一次。ROS 1、ROS 2、文件三种来源，外部对照与下游读取,稳定 ID 和状态相同，统一精度后数值在预先公布公差内，保存实际目标加载日志,blocked,docs/progress/D04-BRIDGE.md docs/progress/V04-KALIBR.md,三种容器及 Kalibr 独立结果对照已验证。缺实际目标环境加载与下游验证
 E09,干净 Windows 与 Ubuntu 各一次端到端，换镜头、依赖更新、回退、离线报告、升级和卸载,安装文件、版本、日志、界面录屏或截图、旧工程迁移与恢复记录,todo,,
 E10,下游实测。固定同版本 PA-LVIO、同包、同初始化、关闭在线标定，只替换参数,初始化成功、跟踪中断、静止漂移、具真值段轨迹误差。作为应用证据，不代替 E01–E09,todo,,
